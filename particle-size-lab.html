@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Particle Size Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Sora:wght@600;700&display=swap">
+<style>
+/* A darkened lab: big canvas (beaker + laser + zoomed particle view) on the left, controls on the right, explanation cards below. */
+:root {
+  --bg: #e9eff2; --panel: #ffffff; --ink: #122330; --muted: #536a78; --line: #cdd9e0;
+  --accent: #0b7685; --accent-ink: #ffffff; --accent-soft: #d6eef1;
+  --chip-sol: #d8ecf8; --chip-sol-ink: #10507a;
+  --chip-col: #e9e0fb; --chip-col-ink: #4b2a9a;
+  --chip-sus: #fbe9c8; --chip-sus-ink: #7a4b05;
+  --chip-ins: #e7e2da; --chip-ins-ink: #5a4a33;
+  --chip-q: #e3e8eb; --chip-q-ink: #3c4f5a;
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b141b; --panel: #12202a; --ink: #e2ecf1; --muted: #93a8b4; --line: #233745;
+  --accent: #3ec3d3; --accent-ink: #04232a; --accent-soft: #123a42;
+  --chip-sol: #12324a; --chip-sol-ink: #9fd3f5;
+  --chip-col: #2c2050; --chip-col-ink: #cdb9ff;
+  --chip-sus: #3d2c0d; --chip-sus-ink: #f7cd85;
+  --chip-ins: #332c22; --chip-ins-ink: #dccbb0;
+  --chip-q: #22323d; --chip-q-ink: #b7c7d0;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0b141b; --panel: #12202a; --ink: #e2ecf1; --muted: #93a8b4; --line: #233745;
+  --accent: #3ec3d3; --accent-ink: #04232a; --accent-soft: #123a42;
+  --chip-sol: #12324a; --chip-sol-ink: #9fd3f5;
+  --chip-col: #2c2050; --chip-col-ink: #cdb9ff;
+  --chip-sus: #3d2c0d; --chip-sus-ink: #f7cd85;
+  --chip-ins: #332c22; --chip-ins-ink: #dccbb0;
+  --chip-q: #22323d; --chip-q-ink: #b7c7d0;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 20px 16px 40px; display: grid; gap: 20px; }
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.eyebrow { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+h1 { margin: 2px 0 0; font-family: var(--f-display); font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 66ch; }
+h2 { font-family: var(--f-display); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+h3 { font-family: var(--f-display); font-size: 18px; margin: 0 0 6px; text-wrap: balance; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 12px; font-weight: 700; }
+.btn:hover { border-color: var(--accent); }
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 20px; align-items: start; }
+.lab:fullscreen { background: var(--bg); padding: 16px; overflow: auto; grid-template-columns: minmax(0, 1fr) 360px; }
+.stage { min-width: 0; background: #070d13; border: 1px solid var(--line); border-radius: var(--r); padding: 8px; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 960 / 640; border-radius: 6px; touch-action: none; }
+.lab:fullscreen canvas { max-height: calc(100vh - 40px); width: auto; max-width: 100%; margin: 0 auto; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 16px; min-width: 0; }
+.adds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.add { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; display: grid; grid-template-columns: 22px 1fr; column-gap: 8px; align-items: center; text-align: left; }
+.add:hover { border-color: var(--accent); }
+.add[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.add .sw { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0,0,0,.2); grid-row: span 2; }
+.add b { font-size: 15px; line-height: 1.2; }
+.add small { color: var(--muted); font-size: 12.5px; line-height: 1.2; }
+.add.wide { grid-column: span 2; }
+body.predict .add small.type { visibility: hidden; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: var(--panel); padding: 7px 10px; font-weight: 700; font-size: 14px; border-right: 1px solid var(--line); }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.slide { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.slide input { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px; }
+.clock { font-family: var(--f-mono); font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.homog { background: var(--chip-col); color: var(--chip-col-ink); border-radius: 8px; padding: 12px; display: grid; gap: 8px; font-size: 14px; }
+.homog[hidden] { display: none; }
+.homog p { margin: 0; }
+.homog .btn { justify-self: start; }
+.obs { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; font-size: 14.5px; }
+.obs dt { color: var(--muted); }
+.obs dd { margin: 0; font-weight: 700; text-align: right; }
+.obs[hidden] { display: none; }
+.chip { font-size: 12.5px; font-weight: 700; letter-spacing: .03em; padding: 2px 9px; border-radius: 99px; white-space: nowrap; }
+.chip.sol { background: var(--chip-sol); color: var(--chip-sol-ink); }
+.chip.col { background: var(--chip-col); color: var(--chip-col-ink); }
+.chip.sus { background: var(--chip-sus); color: var(--chip-sus-ink); }
+.chip.ins { background: var(--chip-ins); color: var(--chip-ins-ink); }
+.chip.q { background: var(--chip-q); color: var(--chip-q-ink); }
+.now { margin: 0; padding: 12px; border-radius: 8px; background: var(--accent-soft); font-size: 15px; min-height: 5.5em; }
+.keys { margin: 0; font-size: 12px; color: var(--muted); }
+
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; min-width: 0; }
+.card p { margin: 0 0 8px; max-width: 65ch; }
+.card p:last-child { margin-bottom: 0; }
+.card .try { color: var(--muted); font-size: 15px; }
+.key-term { font-weight: 700; }
+.card.wide { grid-column: span 3; overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15px; min-width: 720px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--f-display); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+td:first-child { font-weight: 700; white-space: nowrap; }
+@media (max-width: 1050px) { .lab { grid-template-columns: minmax(0, 1fr); } .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card.wide { grid-column: span 2; } }
+@media (max-width: 640px) { .notes { grid-template-columns: minmax(0, 1fr); } .card.wide { grid-column: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Chapter 4 · Mixtures</p>
+      <h1>Particle Size Lab</h1>
+      <p class="lede">Solution, colloid, suspension or insoluble? Fill the beaker, shine the laser through it (the Tyndall effect) and fast-forward time to see what settles or floats.</p>
+    </div>
+    <button class="btn" id="fs" type="button">Full screen</button>
+  </header>
+
+  <main class="lab" id="lab">
+    <section class="stage">
+      <canvas id="sim" width="960" height="640" role="img" aria-label="A beaker lit by a laser from the left (drag the laser to move it, click its switch to turn it on or off), with a screen on the right and a zoomed-in view of the particles. A particle size scale runs along the bottom."></canvas>
+    </section>
+
+    <aside class="panel" aria-label="Controls">
+      <div>
+        <h2>Fill the beaker</h2>
+        <div class="adds" id="adds"></div>
+      </div>
+
+      <div class="homog" id="homogBox" hidden>
+        <p>Dairies force milk through tiny gaps at high pressure, like squeezing it through a very fine net. This smashes the big fat globules into tiny droplets.</p>
+        <button class="btn" type="button" id="homogenise">Homogenise this milk</button>
+      </div>
+
+
+      <div>
+        <h2>Time</h2>
+        <div class="row" style="justify-content:space-between">
+          <div class="seg" role="group" aria-label="Simulation speed">
+            <button type="button" data-speed="1" aria-pressed="true">Real time</button>
+            <button type="button" data-speed="60" aria-pressed="false">1 s = 1 min</button>
+            <button type="button" data-speed="3600" aria-pressed="false">1 s = 1 h</button>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px; justify-content:space-between">
+          <span><span class="clock" id="clock">0 s</span> <span style="color:var(--muted);font-size:14px">since stirring</span></span>
+          <span class="row"><button class="btn" type="button" id="stir">Stir</button><button class="btn" type="button" id="pause" aria-pressed="false">Pause</button></span>
+        </div>
+      </div>
+
+      <div>
+        <h2>View</h2>
+        <div class="row">
+          <div class="seg" role="group" aria-label="View">
+            <button type="button" id="vOne" aria-pressed="true">One beaker</button>
+            <button type="button" id="vAll" aria-pressed="false">Compare all</button>
+          </div>
+          <button class="btn" type="button" id="labels" aria-pressed="true">Labels</button>
+          <button class="btn" type="button" id="predict" aria-pressed="false">Predict mode</button>
+        </div>
+      </div>
+
+      <div>
+        <h2>Observations</h2>
+        <dl class="obs" id="obs">
+          <dt>Type of mixture</dt><dd><span class="chip" id="oType"></span></dd>
+          <dt>Particle size</dt><dd id="oSize"></dd>
+          <dt>Looks</dt><dd id="oLook"></dd>
+          <dt>Beam seen in the liquid?</dt><dd id="oBeam"></dd>
+          <dt>Light reaching the screen</dt><dd id="oSpot"></dd>
+          <dt>Settling</dt><dd id="oSettle"></dd>
+        </dl>
+      </div>
+
+      <p class="now" id="now" aria-live="polite"></p>
+      <p class="keys">Keys: 1–7 choose · ↑ ↓ move laser · L laser on/off · S stir · P pause · C compare</p>
+    </aside>
+  </main>
+
+  <section class="notes" aria-label="What is going on">
+    <article class="card">
+      <h3>Particle size decides it</h3>
+      <p>Every mixture here is something mixed into water. What changes is how big the bits spread through the water are.</p>
+      <p><span class="key-term">Solution:</span> single molecules or ions, smaller than about 1 nm. <span class="key-term">Colloid:</span> tiny insoluble particles, about 1 nm to 1 µm. <span class="key-term">Suspension:</span> larger insoluble particles, bigger than about 1 µm.</p>
+      <p class="try">1 µm (micrometre) = 0.001 mm. 1 nm (nanometre) = 0.000001 mm. A human hair is about 70 µm wide.</p>
+    </article>
+    <article class="card">
+      <h3>The Tyndall effect</h3>
+      <p>A laser beam is invisible from the side unless something bounces some of its light towards your eyes. Particles in a <span class="key-term">colloid</span> or <span class="key-term">suspension</span> are big enough to <span class="key-term">scatter</span> light, so you see the beam's path. That is the <span class="key-term">Tyndall effect</span>.</p>
+      <p>Particles in a <span class="key-term">solution</span> are far too small to scatter light, so the beam can't be seen inside it and nearly all the light reaches the screen.</p>
+      <p class="try">Watch the zoomed-in view: light passes straight between ions, but bounces off bigger particles.</p>
+    </article>
+    <article class="card">
+      <h3>Solutions</h3>
+      <p>Salt and copper sulfate <span class="key-term">dissolve</span>, so their particles are single ions spread evenly through the water. The solution is <span class="key-term">homogeneous</span> and <span class="key-term">transparent</span>, and nothing ever settles out.</p>
+      <p class="try">Copper sulfate solution is blue but still see-through. Coloured is not the same as cloudy: the laser beam is still invisible inside it.</p>
+    </article>
+    <article class="card">
+      <h3>Colloids</h3>
+      <p>Gelatine and milk are <span class="key-term">colloids</span>. Their particles are insoluble but so small that the constant jostling of water molecules keeps them spread out evenly. They <span class="key-term">never settle</span>.</p>
+      <p>A colloid can look almost clear (warm gelatine) or completely white (milk), but it always shows the beam.</p>
+    </article>
+    <article class="card">
+      <h3>Suspensions</h3>
+      <p>Chalk dust spreads through the water when stirred, making it cloudy, but its particles are large and denser than water. Over minutes to hours they <span class="key-term">settle</span> to the bottom as a sediment.</p>
+      <p class="try">Set the speed to "1 s = 1 min". The water clears from the top down, because the biggest particles fall fastest. Move the laser up and down to find where the beam is still visible.</p>
+    </article>
+    <article class="card">
+      <h3>Insoluble and heavy: straight to the bottom</h3>
+      <p>Sand grains are so large (you can see each one) that they sink within seconds of stirring. The water above is left clear, so the beam only glints off grains as they fall. This is a <span class="key-term">heterogeneous mixture</span> that separates almost at once.</p>
+      <p class="try">Sand and chalk can both be separated by <span class="key-term">filtration</span> or <span class="key-term">decantation</span>.</p>
+    </article>
+    <article class="card">
+      <h3>Unhomogenised milk: cream rises</h3>
+      <p>Milk is mostly water with droplets of fat and tiny clumps of protein. Fat (about 0.92 g/cm³) is <span class="key-term">less dense</span> than the watery part of milk (about 1.03 g/cm³), so fat droplets slowly float up.</p>
+      <p>Straight from the cow, many fat globules are 3 to 8 µm across. In the fridge they also stick together into clusters, so a <span class="key-term">cream layer</span> forms on top within hours. Globules this big sit on the border between colloid and suspension, which is why this colloid slowly separates. Below it, the milk stays white because the protein particles (a colloid) never settle.</p>
+      <p class="try">Choose unhomogenised milk and set the speed to "1 s = 1 h".</p>
+    </article>
+    <article class="card">
+      <h3>Homogenised milk: smaller droplets</h3>
+      <p>Homogenising forces milk through tiny gaps at high pressure, breaking the fat into droplets under 1 µm. A droplet 10 times narrower rises about <span class="key-term">100 times slower</span>, and the new droplets get coated in protein so they don't clump.</p>
+      <p>So homogenised milk stays evenly mixed for weeks. It is a stable colloid, and it even looks whiter, because many tiny droplets scatter more light than a few big ones.</p>
+    </article>
+    <article class="card">
+      <h3>Why do big particles settle faster?</h3>
+      <p>Gravity pulls on each particle and the water pushes back. For a particle twice as wide, gravity's pull grows 8 times but the water's drag only doubles, so it falls about 4 times faster.</p>
+      <p>Tiny colloid particles fall so slowly that random bumps from water molecules (and gentle currents in the water) keep them mixed forever.</p>
+    </article>
+    <article class="card wide">
+      <h3>Summary</h3>
+      <table>
+        <thead><tr><th>Mixture</th><th>Type</th><th>Particle size</th><th>Looks</th><th>Laser beam visible?</th><th>Settles?</th><th>Through filter paper?</th></tr></thead>
+        <tbody>
+          <tr><td>Salt water</td><td>Solution</td><td>about 0.3 nm (ions)</td><td>Clear</td><td>No</td><td>Never</td><td>Passes through</td></tr>
+          <tr><td>Copper sulfate solution</td><td>Solution</td><td>about 0.5 nm (ions)</td><td>Clear, blue</td><td>No</td><td>Never</td><td>Passes through</td></tr>
+          <tr><td>Warm gelatine</td><td>Colloid</td><td>10 to 100 nm</td><td>Almost clear, slight haze</td><td>Yes</td><td>Never</td><td>Passes through</td></tr>
+          <tr><td>Homogenised milk</td><td>Colloid</td><td>fat 0.2 to 0.8 µm</td><td>White, opaque</td><td>Yes (whole glass glows)</td><td>No (weeks)</td><td>Passes through</td></tr>
+          <tr><td>Unhomogenised milk</td><td>Colloid that slowly separates</td><td>fat 1 to 8 µm</td><td>White, cream line forms</td><td>Yes (whole glass glows)</td><td>Cream floats up in hours</td><td>Mostly passes through</td></tr>
+          <tr><td>Chalk dust in water</td><td>Suspension</td><td>2 to 16 µm</td><td>Cloudy, then clears</td><td>Yes, until it settles</td><td>Minutes to hours</td><td>Trapped (residue)</td></tr>
+          <tr><td>Sand in water</td><td>Insoluble (heterogeneous)</td><td>0.1 to 0.5 mm</td><td>Grains sink, water clear</td><td>Only glints off falling grains</td><td>Within seconds</td><td>Trapped (residue)</td></tr>
+        </tbody>
+      </table>
+    </article>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const W = 960, H = 640, DEPTH = 0.08; // canvas units; 8 cm of liquid
+  const rnd = Math.random;
+  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73;
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+  // ---------- substances ----------
+  // classes: w = share, v = settling speed in m/s (+ sinks, - floats), tau = optical depth across the beaker when fully mixed
+  const stokes = (dMicron, k) => k * Math.pow(dMicron * 0.5e-6, 2);
+  function bins(diams, ws, k, tauTotal, col, layer, mult) {
+    return diams.map((d, i) => ({ w: ws[i], v: stokes(d, k) * (mult || 1), tau: tauTotal * ws[i], col, layer, d }));
+  }
+  const COL = { chalk: [238, 238, 232], gel: [240, 220, 168], casein: [222, 232, 250], fat: [255, 244, 212] };
+  const SUBS = {
+    salt: { name: "Salt", type: "Solution", chip: "sol", sw: "#dfe9ef", size: "0.2 to 0.4 nm (ions)",
+      ranges: [[0.2e-9, 0.4e-9, "Salt ions"]], classes: [{ w: 1, v: 0, tau: 0.002, col: [255, 255, 255] }],
+      mag: [{ kind: "na", n: 34, r: 3.2, jit: 70, sc: 0, cls: [0] }, { kind: "cl", n: 34, r: 4.6, jit: 60, sc: 0, cls: [0] }] },
+    cuso4: { name: "Copper sulfate", type: "Solution", chip: "sol", sw: "#2f86e0", size: "0.3 to 0.6 nm (ions)", tint: "rgba(30,130,235,0.42)",
+      ranges: [[0.3e-9, 0.6e-9, "Copper sulfate ions"]], classes: [{ w: 1, v: 0, tau: 0.002, col: [255, 255, 255] }],
+      mag: [{ kind: "cu", n: 30, r: 3.6, jit: 65, sc: 0, cls: [0] }, { kind: "so4", n: 30, r: 5.2, jit: 55, sc: 0, cls: [0] }] },
+    gel: { name: "Gelatine", type: "Colloid", chip: "col", sw: "#e9c98a", size: "10 to 100 nm", tint: "rgba(235,200,120,0.06)",
+      ranges: [[10e-9, 100e-9, "Gelatine"]], classes: [{ w: 1, v: 0, tau: 0.16, col: COL.gel }],
+      mag: [{ kind: "chain", n: 16, r: 11, jit: 22, sc: 0.35, cls: [0] }] },
+    chalk: { name: "Chalk dust", type: "Suspension", chip: "sus", sw: "#f2f2ee", size: "2 to 16 µm", sedMax: 0.035, sedCol: [235, 235, 228],
+      ranges: [[2e-6, 16e-6, "Chalk dust"]], classes: bins([2, 4, 7, 11, 16], [.15, .3, .3, .17, .08], 3.7e6, 3.6, COL.chalk, "sed"),
+      mag: [{ kind: "chalk", n: 20, r: 16, jit: 3, sc: 1, cls: [0, 1, 2, 3, 4], drift: 14 }] },
+    sand: { name: "Sand", type: "Insoluble", chip: "ins", sw: "#d2ae75", size: "0.1 to 0.5 mm", sedMax: 0.10, sedCol: [196, 160, 104], grains: true,
+      ranges: [[0.1e-3, 0.5e-3, "Sand"]],
+      classes: [0.007, 0.02, 0.035, 0.06].map((v, i) => ({ w: [.2, .35, .3, .15][i], v, tau: 0.25 * [.2, .35, .3, .15][i], col: [210, 180, 130], layer: "sed" })),
+      mag: [{ kind: "grain", n: 3, r: 70, jit: 0, sc: 1, cls: [0, 1, 2, 3], drift: 420 }] },
+    raw: { name: "Unhomogenised milk", short: "Unhomog. milk", type: "Colloid · separates", chip: "col", sw: "#fff3d2", size: "fat 1 to 8 µm, protein 0.05 to 0.3 µm", sizeShort: "fat 1 to 8 µm", creamMax: 0.11, milk: true,
+      ranges: [[1e-6, 8e-6, "Fat (unhomogenised)"], [50e-9, 300e-9, "Milk protein"]],
+      classes: [{ w: 1, v: 0, tau: 16, col: COL.casein, protein: true }].concat(bins([1, 2, 3, 4, 6, 8], [.08, .17, .25, .25, .17, .08], -1.5e5, 26, COL.fat, "cream", 6)),
+      mag: [{ kind: "casein", n: 34, r: 4.5, jit: 26, sc: 0.5, cls: [0] }, { kind: "fat", n: 12, r: 22, rv: 9, jit: 4, sc: 1, cls: [1, 2, 3, 4, 5, 6], drift: -9 }] },
+    homo: { name: "Homogenised milk", short: "Homog. milk", type: "Colloid", chip: "col", sw: "#ffffff", size: "fat 0.2 to 0.8 µm, protein 0.05 to 0.3 µm", sizeShort: "fat 0.2 to 0.8 µm", creamMax: 0.11, milk: true,
+      ranges: [[0.2e-6, 0.8e-6, "Fat (homogenised)"], [50e-9, 300e-9, "Milk protein"]],
+      classes: [{ w: 1, v: 0, tau: 16, col: COL.casein, protein: true }].concat(bins([0.2, 0.3, 0.4, 0.6, 0.8], [.15, .25, .3, .2, .1], -1.5e5, 42, COL.fat, "cream", 1)),
+      mag: [{ kind: "casein", n: 34, r: 4.5, jit: 26, sc: 0.5, cls: [0] }, { kind: "fat", n: 64, r: 6.5, rv: 2, jit: 14, sc: 1, cls: [1, 2, 3, 4, 5] }] }
+  };
+  const ORDER = ["salt", "cuso4", "gel", "chalk", "sand", "raw", "homo"];
+
+  // ---------- beaker model (exact for steady settling from a stirred start) ----------
+  function makeBeaker(sub) { const b = { sub, t: 0, grains: [], sedTex: [] }; stirBeaker(b); return b; }
+  function stirBeaker(b) {
+    b.t = 0;
+    const S = SUBS[b.sub];
+    b.grains = [];
+    if (S.grains) for (let i = 0; i < 420; i++) {
+      let u = rnd(), c = 0; while (c < S.classes.length - 1 && u > S.classes[c].w) { u -= S.classes[c].w; c++; }
+      b.grains.push({ x: rnd(), y0: rnd(), c, s: 0.9 + rnd() * 1.4 });
+    }
+    b.sedTex = []; for (let i = 0; i < 160; i++) b.sedTex.push([rnd(), rnd(), 0.6 + rnd()]);
+  }
+  const fall = (cl, t) => Math.abs(cl.v) * t / DEPTH; // fraction of the depth travelled
+  function conc(cl, y, t) {
+    if (!cl.v) return 1;
+    const d = fall(cl, t), e = 0.014;
+    return cl.v > 0 ? clamp((y - d) / e + 0.5, 0, 1) : clamp(((1 - d) - y) / e + 0.5, 0, 1);
+  }
+  function layerShare(b, kind) { // fraction (0..1) of the layer-forming material that has reached the layer
+    let s = 0, tot = 0;
+    for (const cl of SUBS[b.sub].classes) if (cl.layer === kind) { tot += cl.w; s += cl.w * Math.min(1, fall(cl, b.t)); }
+    return tot ? s / tot : 0;
+  }
+  const sedFrac = b => (SUBS[b.sub].sedMax || 0) * layerShare(b, "sed");
+  const creamFrac = b => (SUBS[b.sub].creamMax || 0) * layerShare(b, "cream");
+  // optical depth (across the beaker) at depth fraction y, plus what is there
+  function tauAt(b, y) {
+    const cf = creamFrac(b), sf = sedFrac(b);
+    if (cf > 0.002 && y < cf) return { tau: 140, where: "cream" };
+    if (sf > 0.002 && y > 1 - sf) return { tau: 400, where: "sed" };
+    const S = SUBS[b.sub]; let tau = 0;
+    for (const cl of S.classes) tau += cl.tau * conc(cl, y, b.t);
+    return { tau, where: "liquid" };
+  }
+  function rowColour(b, y) {
+    const S = SUBS[b.sub]; let tau = 0, r = 0, g = 0, bl = 0;
+    for (const cl of S.classes) { const t = cl.tau * conc(cl, y, b.t); tau += t; r += t * cl.col[0]; g += t * cl.col[1]; bl += t * cl.col[2]; }
+    if (tau < 1e-4) return null;
+    return [r / tau, g / tau, bl / tau, 1 - Math.exp(-0.62 * tau)];
+  }
+
+  // ---------- canvas ----------
+  const cv = document.getElementById("sim"), ctx = cv.getContext("2d");
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth || W;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr * H / W);
+  }
+  new ResizeObserver(resize).observe(cv); resize();
+  const K = { stage: "#0a1118", glass: "#8aa4b4", water: "rgba(90,160,215,0.10)", surface: "rgba(140,200,240,0.55)", ink: "#e4edf2", muted: "#90a4b1", accent: "#3ec3d3",
+    laser: "#ff3030", na: "#9c74f2", cl: "#3dc06d", cu: "#3a8ee8", so4: "#e0b84a", gel: "#e9c98a", chalk: "#efefe9", sand: "#d2ae75", sandline: "#8d7144", fat: "#ffe7a3", fatline: "#c9a24a", casein: "#c7d8f5" };
+
+  // ---------- state ----------
+  let current = "chalk", mode = "one", laserOn = true, laserY = 0.45, labelsOn = true, predict = false, paused = false, speed = 1;
+  let beakers = { one: makeBeaker(current) }, all = ORDER.map(makeBeaker);
+  let stirAnim = 0, homogAnim = null, simWall = 0;
+
+  // ---------- geometry ----------
+  const G1 = { lx0: 16, lx1: 100, bx0: 136, bx1: 500, rim: 52, top: 96, floor: 482, sx: 548, s: 1 };
+  function cellGeom(i) {
+    const col = i % 4, row = Math.floor(i / 4), x = 8 + col * 238, y = 6 + row * 254;
+    return { lx0: x + 2, lx1: x + 34, bx0: x + 46, bx1: x + 200, rim: y + 50, top: y + 70, floor: y + 228, sx: x + 214, s: 0.55, nx: x + 8, ny: y + 20 };
+  }
+
+  function laserBox(g) {
+    const s = g.s, ly = g.top + laserY * (g.floor - g.top), bh = 30 * s + 8;
+    const x0 = g.lx0, x1 = g.lx1, swx0 = x0 + 6 * s + 1, swW = 30 * s + 2;
+    return { x0, x1, y0: ly - bh / 2, y1: ly + bh / 2, sw: { x0: swx0, x1: swx0 + swW, y0: ly - (8 * s + 2), y1: ly + (8 * s + 2) } };
+  }
+  // ---------- drawing helpers ----------
+  function circle(x, y, r, fill, stroke, lw) { ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.lineWidth = lw || 1; ctx.strokeStyle = stroke; ctx.stroke(); } }
+  const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+  function text(t, x, y, o = {}) {
+    ctx.font = `${o.w || 700} ${o.size || 14}px ${o.mono ? '"JetBrains Mono", monospace' : o.disp ? '"Sora", system-ui, sans-serif' : '"Atkinson Hyperlegible", system-ui, sans-serif'}`;
+    ctx.fillStyle = o.col || K.ink; ctx.textAlign = o.align || "left"; ctx.textBaseline = o.base || "alphabetic"; ctx.fillText(t, x, y);
+  }
+
+  function drawBeaker(b, g, isOne) {
+    const S = SUBS[b.sub], s = g.s, depth = g.floor - g.top, iw = g.bx1 - g.bx0;
+    const yOf = f => g.top + f * depth;
+    // water and tint
+    ctx.fillStyle = K.water; ctx.fillRect(g.bx0, g.top, iw, depth);
+    if (S.tint) { ctx.fillStyle = S.tint; ctx.fillRect(g.bx0, g.top, iw, depth); }
+    // suspended material, row by row
+    // one vertical gradient (no banding): a colour stop every 1% of the depth
+    const cf = creamFrac(b), sf = sedFrac(b);
+    const grad = ctx.createLinearGradient(0, g.top, 0, g.floor); let any = false;
+    for (let i = 0; i <= 100; i++) {
+      const y = i / 100, c = rowColour(b, y);
+      if (c) any = true;
+      grad.addColorStop(y, c ? rgba(c, c[3].toFixed(3)) : "rgba(0,0,0,0)");
+    }
+    if (any) { ctx.fillStyle = grad; ctx.fillRect(g.bx0, g.top, iw, depth); }
+    // cream layer
+    if (cf > 0.002) {
+      const y1 = yOf(cf);
+      ctx.fillStyle = "rgb(255,238,186)"; ctx.fillRect(g.bx0, g.top, iw, y1 - g.top);
+      ctx.strokeStyle = "rgba(200,160,70,0.8)"; ctx.lineWidth = 1.5 * s; ctx.beginPath(); ctx.moveTo(g.bx0, y1); ctx.lineTo(g.bx1, y1); ctx.stroke();
+    }
+    // sediment
+    if (sf > 0.002) {
+      const y0 = yOf(1 - sf);
+      ctx.fillStyle = rgba(S.sedCol, 1); ctx.fillRect(g.bx0, y0, iw, g.floor - y0);
+      ctx.fillStyle = S.grains ? "rgba(120,90,50,0.55)" : "rgba(180,180,170,0.6)";
+      for (const [u, v, z] of b.sedTex) { const px = g.bx0 + u * iw, py = y0 + v * (g.floor - y0); ctx.fillRect(px, py, z * 2 * s + 0.5, z * 2 * s + 0.5); }
+    }
+    // sand grains still falling
+    if (S.grains) {
+      const yFloor = 1 - sf;
+      for (const gr of b.grains) {
+        const y = gr.y0 + fall(S.classes[gr.c], b.t); if (y >= yFloor) continue;
+        ctx.fillStyle = K.sand; const r = gr.s * s * 1.4 + 0.4;
+        ctx.fillRect(g.bx0 + 4 + gr.x * (iw - 8) - r, yOf(y) - r, r * 2, r * 2);
+      }
+    }
+    // surface line
+    ctx.strokeStyle = K.surface; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.moveTo(g.bx0, g.top); ctx.lineTo(g.bx1, g.top); ctx.stroke();
+
+    // stirring rod
+    if (stirAnim > 0) {
+      const x = (g.bx0 + g.bx1) / 2 + Math.sin(simWall * 9) * iw * 0.3;
+      ctx.globalAlpha = 0.6; ctx.strokeStyle = K.glass; ctx.lineWidth = 8 * s; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x + Math.sin(simWall * 9) * 10 * s, g.rim - 30 * s); ctx.lineTo(x - Math.sin(simWall * 9) * 10 * s, g.floor - 30 * s); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.lineCap = "butt";
+    }
+
+    // glass
+    ctx.strokeStyle = K.glass; ctx.lineWidth = 4 * s + 0.5; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(g.bx0 - 14 * s, g.rim - 6 * s); ctx.lineTo(g.bx0 - 6 * s, g.rim);
+    ctx.lineTo(g.bx0 - 6 * s, g.floor - 6 * s); ctx.quadraticCurveTo(g.bx0 - 6 * s, g.floor + 6 * s, g.bx0 + 6 * s, g.floor + 6 * s);
+    ctx.lineTo(g.bx1 - 6 * s, g.floor + 6 * s); ctx.quadraticCurveTo(g.bx1 + 6 * s, g.floor + 6 * s, g.bx1 + 6 * s, g.floor - 6 * s);
+    ctx.lineTo(g.bx1 + 6 * s, g.rim); ctx.stroke();
+
+    // laser, beam, screen
+    const ly = yOf(laserY);
+    // laser pointer body
+    const L = laserBox(g); ctx.fillStyle = "#2b3a46"; ctx.strokeStyle = "#7d97aa"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(L.x0, L.y0, L.x1 - L.x0, L.y1 - L.y0, 6 * s) : ctx.rect(L.x0, L.y0, L.x1 - L.x0, L.y1 - L.y0); ctx.fill(); ctx.stroke();
+    // on/off switch on the laser
+    const sw = L.sw; ctx.fillStyle = laserOn ? "#2fa35a" : "#56636d";
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(sw.x0, sw.y0, sw.x1 - sw.x0, sw.y1 - sw.y0, (sw.y1 - sw.y0) / 2) : ctx.rect(sw.x0, sw.y0, sw.x1 - sw.x0, sw.y1 - sw.y0); ctx.fill();
+    const kr = (sw.y1 - sw.y0) / 2 - 2; circle(laserOn ? sw.x1 - kr - 2 : sw.x0 + kr + 2, ly, kr, "#f2f6f8");
+    if (isOne) text(laserOn ? "ON" : "OFF", sw.x1 + 6, ly + 4.5, { size: 12.5, col: laserOn ? "#8fe3ad" : K.muted });
+    circle(L.x1 - 1, ly, 3.5 * s + 1, laserOn ? K.laser : "#4a5560");
+    // screen
+    const sy0 = g.rim - 10 * s, sy1 = g.floor + 6 * s, scw = 22 * s + 2;
+    ctx.fillStyle = "#1b2833"; ctx.fillRect(g.sx, sy0, scw + 4 * s, sy1 - sy0);
+    ctx.fillStyle = "#d4dfe6"; ctx.fillRect(g.sx, sy0, scw, sy1 - sy0);
+
+    const info = tauAt(b, laserY), tau = info.tau;
+    b.beam = { tau, where: info.where, trans: info.where === "sed" ? 0 : Math.exp(-tau), entry: 1 - Math.exp(-6 * tau) };
+    if (labelsOn && isOne) {
+      ctx.setLineDash([5, 7]); ctx.strokeStyle = "rgba(255,80,80,0.28)"; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(g.lx1 + 2, ly); ctx.lineTo(g.bx0 - 8, ly); ctx.moveTo(g.bx1 + 8, ly); ctx.lineTo(g.sx - 2, ly); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (!laserOn) return;
+    ctx.save();
+    // beam inside the liquid (drawn as red light on top of the mixture, so white milk turns pink-red where it is lit)
+    if (info.where === "sed") {
+      const r = 14 * s + 4; const gr = ctx.createRadialGradient(g.bx0, ly, 0, g.bx0, ly, r);
+      gr.addColorStop(0, "rgba(255,90,70,0.8)"); gr.addColorStop(1, "rgba(255,40,40,0)"); ctx.fillStyle = gr; ctx.fillRect(g.bx0 - r, ly - r, 2 * r, 2 * r);
+    } else {
+      const n = 70, segW = iw / n;
+      for (let i = 0; i < n; i++) {
+        const x = (i + 0.5) / n, br = 1 - Math.exp(-6 * tau * Math.exp(-tau * x));
+        if (br < 0.01) continue;
+        ctx.fillStyle = `rgba(255,30,40,${(br * 0.32).toFixed(3)})`; ctx.fillRect(g.bx0 + i * segW, ly - 9 * s - 1, segW + 0.5, 18 * s + 2);
+        ctx.fillStyle = `rgba(255,25,30,${(br * 0.95).toFixed(3)})`;
+        ctx.fillRect(g.bx0 + i * segW, ly - 2.5 * s - 0.5, segW + 0.5, 5 * s + 1);
+      }
+      if (tau > 1) { // light bouncing many times makes a glow around the entry point
+        const k = Math.min(1, (tau - 1) / 8), r = (55 + 150 * Math.min(1, tau / 40)) * s, cx = g.bx0 + Math.min(r * 0.45, iw * 0.25);
+        if (tau > 6) { ctx.fillStyle = `rgba(255,70,95,${(0.16 * Math.min(1, tau / 30)).toFixed(3)})`; ctx.fillRect(g.bx0, g.top, iw, g.floor - g.top); }
+        const gr = ctx.createRadialGradient(cx, ly, 0, cx, ly, r);
+        gr.addColorStop(0, `rgba(255,30,45,${(0.8 * k).toFixed(3)})`); gr.addColorStop(0.45, `rgba(255,60,85,${(0.4 * k).toFixed(3)})`); gr.addColorStop(1, "rgba(255,80,110,0)");
+        ctx.fillStyle = gr; ctx.fillRect(g.bx0, Math.max(g.top, ly - r), Math.min(iw, 2 * r), Math.min(g.floor, ly + r) - Math.max(g.top, ly - r));
+      }
+      // glints off falling sand grains
+      if (S.grains) {
+        ctx.globalCompositeOperation = "lighter";
+        const yFloor = 1 - sf;
+        for (const gr of b.grains) {
+          const y = gr.y0 + fall(S.classes[gr.c], b.t); if (y >= yFloor) continue;
+          const py = yOf(y); if (Math.abs(py - ly) > 4 * s + 1) continue;
+          const px = g.bx0 + 4 + gr.x * (iw - 8);
+          const gg = ctx.createRadialGradient(px, py, 0, px, py, 7 * s + 2);
+          gg.addColorStop(0, "rgba(255,200,190,0.95)"); gg.addColorStop(1, "rgba(255,40,40,0)"); ctx.fillStyle = gg; ctx.fillRect(px - 9, py - 9, 18, 18);
+        }
+      }
+    }
+    // spot on the screen
+    ctx.globalCompositeOperation = "source-over";
+    const T = b.beam.trans, blur = 1 - Math.exp(-tau / 2), scx = g.sx + scw / 2;
+    const r = (13 + 16 * blur) * s + 3;
+    if (T > 0.003) {
+      const a = Math.min(1, (0.25 + 0.75 * Math.sqrt(T)) * (1 - 0.3 * blur));
+      const gr = ctx.createRadialGradient(scx, ly, 0, scx, ly, r * 1.8);
+      gr.addColorStop(0, `rgba(255,20,25,${a.toFixed(3)})`); gr.addColorStop(0.4, `rgba(255,30,35,${(a * 0.85).toFixed(3)})`); gr.addColorStop(0.6, `rgba(255,40,40,${(a * 0.3).toFixed(3)})`); gr.addColorStop(1, "rgba(255,40,40,0)");
+      ctx.fillStyle = gr; ctx.fillRect(scx - r * 1.8, ly - r * 1.8, r * 3.6, r * 3.6);
+      if (blur < 0.3) circle(scx, ly, 3 * s + 1, `rgba(255,235,230,${a.toFixed(3)})`);
+    }
+    const pct = T > 0.995 ? "100%" : T < 0.005 ? "0%" : T < 0.01 ? "<1%" : Math.round(T * 100) + "%";
+    const fs = isOne ? 16 : 12, ty = Math.max(g.rim, ly - r * 1.25 - (isOne ? 10 : 4));
+    ctx.font = `700 ${fs}px "JetBrains Mono", monospace`; const tw = ctx.measureText(pct).width, tx = Math.min(scx, W - tw / 2 - 6);
+    ctx.fillStyle = "rgba(7,13,19,0.8)"; ctx.fillRect(tx - tw / 2 - 4, ty - fs, tw + 8, fs + 5);
+    text(pct, tx, ty, { align: "center", mono: true, size: fs, col: "#ff9d94" });
+    ctx.restore();
+  }
+
+  // ---------- zoomed-in particle view ----------
+  const MAG = { x: 752, y: 290, R: 150 };
+  let magParts = [], magSub = null, photons = [], photonClock = 0;
+  function magTargets() {
+    const b = beakers.one, S = SUBS[b.sub], info = tauAt(b, laserY);
+    return S.mag.map(m => {
+      if (info.where !== "liquid") return 0;
+      let s = 0, tot = 0; for (const i of m.cls) { const cl = S.classes[i]; s += cl.w * conc(cl, laserY, b.t); tot += cl.w; }
+      return Math.round(m.n * s / tot);
+    });
+  }
+  function newMagPart(gi, m, edge) {
+    const R = MAG.R;
+    let x = (rnd() * 2 - 1) * R, y = (rnd() * 2 - 1) * R;
+    if (edge && m.drift) y = (m.drift > 0 ? -1 : 1) * (R + m.r + 4);
+    const shape = []; for (let i = 0; i < 9; i++) shape.push(0.75 + rnd() * 0.35);
+    return { gi, x, y, r: m.r + (m.rv ? (rnd() * 2 - 1) * m.rv : (rnd() - 0.5) * m.r * 0.25), a: rnd() * 6.28, va: (rnd() - 0.5), shape };
+  }
+  function stepMag(dt) {
+    const S = SUBS[beakers.one.sub];
+    if (magSub !== beakers.one.sub) { magSub = beakers.one.sub; magParts = []; photons = []; }
+    const targets = magTargets(), R = MAG.R;
+    const sf = clamp(1 + Math.log10(speed) * 0.9, 1, 5);
+    S.mag.forEach((m, gi) => {
+      const mine = magParts.filter(p => p.gi === gi);
+      let have = mine.length;
+      if (have < targets[gi]) for (; have < targets[gi]; have++) magParts.push(newMagPart(gi, m, false));
+      else if (have > targets[gi] + 1) {
+        // drop the ones nearest the outflow edge first
+        mine.sort((a, b) => (m.drift || 0) > 0 ? b.y - a.y : (m.drift || 0) < 0 ? a.y - b.y : 0);
+        const drop = new Set(mine.slice(0, have - targets[gi]));
+        magParts = magParts.filter(p => !drop.has(p));
+      }
+    });
+    const sdt = Math.sqrt(dt);
+    for (const p of magParts) {
+      const m = S.mag[p.gi];
+      p.x += m.jit * sdt * gauss(); p.y += m.jit * sdt * gauss(); p.a += p.va * dt;
+      if (m.drift) p.y += m.drift * (Math.abs(m.drift) > 100 ? 1 : sf) * dt;
+      const lim = R + p.r + 6;
+      if (m.drift) {
+        if (p.y > lim) p.y = -lim; if (p.y < -lim) p.y = lim;
+        if (p.x > R) p.x -= 2 * R; if (p.x < -R) p.x += 2 * R;
+      } else {
+        if (p.x > R) p.x = -R; if (p.x < -R) p.x = R; if (p.y > R) p.y = -R; if (p.y < -R) p.y = R;
+      }
+    }
+    // light packets
+    if (laserOn && mode === "one" && !homogAnim) {
+      photonClock += dt * 45;
+      while (photonClock > 1) { photonClock--; photons.push({ x: -R - 10, y: (rnd() * 2 - 1) * 26, dx: 1, dy: 0, sc: 0, last: null }); }
+    }
+    const v = 260;
+    for (let i = photons.length - 1; i >= 0; i--) {
+      const ph = photons[i];
+      ph.x += ph.dx * v * dt; ph.y += ph.dy * v * dt;
+      for (const p of magParts) {
+        const m = S.mag[p.gi]; if (!m.sc || p === ph.last) continue;
+        const dx = ph.x - p.x, dy = ph.y - p.y, rr = p.r + 2;
+        if (dx * dx + dy * dy < rr * rr) {
+          ph.last = p;
+          if (rnd() < m.sc) { const a = rnd() * 6.2832; ph.dx = Math.cos(a); ph.dy = Math.sin(a); ph.sc++; }
+        }
+      }
+      if (ph.x * ph.x + ph.y * ph.y > (R + 20) * (R + 20) && ph.x > -R) photons.splice(i, 1);
+    }
+    if (photons.length > 260) photons.splice(0, photons.length - 260);
+  }
+  function drawMagParticle(p, m) {
+    const x = MAG.x + p.x, y = MAG.y + p.y, r = p.r;
+    switch (m.kind) {
+      case "na": circle(x, y, r, K.na); break;
+      case "cl": circle(x, y, r, K.cl); break;
+      case "cu": circle(x, y, r, K.cu); break;
+      case "so4": circle(x, y, r, K.so4); break;
+      case "casein": circle(x, y, r, K.casein, "rgba(140,160,200,0.8)", 1); break;
+      case "fat": circle(x, y, r, K.fat, K.fatline, 1.5); break;
+      case "chain": {
+        ctx.strokeStyle = K.gel; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.beginPath();
+        for (let i = 0; i < 7; i++) { const t = i / 6, px = x + Math.cos(p.a) * (t - 0.5) * r * 2 + Math.sin(p.a) * Math.sin(t * 9 + p.a * 3) * 4, py = y + Math.sin(p.a) * (t - 0.5) * r * 2 - Math.cos(p.a) * Math.sin(t * 9 + p.a * 3) * 4; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.stroke(); ctx.lineCap = "butt"; break;
+      }
+      default: { // chalk and sand: irregular solid bits
+        ctx.beginPath();
+        for (let i = 0; i < p.shape.length; i++) { const a = p.a + i * 6.2832 / p.shape.length, px = x + Math.cos(a) * r * p.shape[i], py = y + Math.sin(a) * r * p.shape[i]; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+        ctx.closePath(); ctx.fillStyle = m.kind === "grain" ? K.sand : K.chalk; ctx.fill();
+        ctx.strokeStyle = m.kind === "grain" ? K.sandline : "#a9aaa2"; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+    }
+  }
+  function drawMag() {
+    const b = beakers.one, S = SUBS[b.sub], g = G1, R = MAG.R;
+    const sx = (g.bx0 + g.bx1) / 2, sy = g.top + laserY * (g.floor - g.top);
+    // connector from the sampled spot to the lens
+    ctx.strokeStyle = "rgba(62,195,211,0.55)"; ctx.lineWidth = 1.5;
+    circle(sx, sy, 12, null, "rgba(62,195,211,0.9)", 2);
+    ctx.beginPath(); ctx.moveTo(sx + 6, sy - 10); ctx.lineTo(MAG.x - R * 0.5, MAG.y - R * 0.866); ctx.moveTo(sx + 6, sy + 10); ctx.lineTo(MAG.x - R * 0.5, MAG.y + R * 0.866); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.arc(MAG.x, MAG.y, R, 0, 6.2832); ctx.clip();
+    ctx.fillStyle = "#0d2232"; ctx.fillRect(MAG.x - R, MAG.y - R, 2 * R, 2 * R);
+    const info = tauAt(b, laserY);
+    if (info.where === "cream") { ctx.fillStyle = "rgba(255,232,170,0.18)"; ctx.fillRect(MAG.x - R, MAG.y - R, 2 * R, 2 * R); }
+    if (info.where === "sed") { ctx.fillStyle = rgba(S.sedCol, 0.35); ctx.fillRect(MAG.x - R, MAG.y - R, 2 * R, 2 * R); }
+    if (S.tint) { ctx.fillStyle = S.tint.replace(/[\d.]+\)$/, "0.16)"); ctx.fillRect(MAG.x - R, MAG.y - R, 2 * R, 2 * R); }
+    if (laserOn) { // faint band where the beam is
+      const gr = ctx.createLinearGradient(0, MAG.y - 40, 0, MAG.y + 40);
+      gr.addColorStop(0, "rgba(255,40,40,0)"); gr.addColorStop(0.5, "rgba(255,40,40,0.07)"); gr.addColorStop(1, "rgba(255,40,40,0)");
+      ctx.fillStyle = gr; ctx.fillRect(MAG.x - R, MAG.y - 40, 2 * R, 80);
+    }
+    for (const p of magParts) drawMagParticle(p, S.mag[p.gi]);
+    ctx.save(); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    for (const ph of photons) {
+      const x = MAG.x + ph.x, y = MAG.y + ph.y;
+      ctx.strokeStyle = ph.sc ? "rgba(255,150,120,0.95)" : "rgba(255,50,40,0.85)"; ctx.lineWidth = ph.sc ? 2.6 : 2.2;
+      ctx.beginPath(); ctx.moveTo(x - ph.dx * 9, y - ph.dy * 9); ctx.lineTo(x, y); ctx.stroke();
+    }
+    ctx.restore(); ctx.restore();
+    circle(MAG.x, MAG.y, R, null, K.glass, 5);
+    circle(MAG.x, MAG.y, R + 4, null, "rgba(62,195,211,0.6)", 1.5);
+    text("Zoomed in at the laser", MAG.x, MAG.y - R - 30, { align: "center", disp: true, size: 15 });
+    text("Particle model, not to scale", MAG.x, MAG.y - R - 12, { align: "center", w: 400, size: 12.5, col: K.muted });
+    const why = info.where === "cream" ? "Inside the cream layer: packed with fat globules"
+      : info.where === "sed" ? "Inside the sediment on the bottom"
+      : magParts.length === 0 ? "Hardly any particles left at this height" : (predict ? "Watch what the light does" : S.size);
+    text(why, MAG.x, MAG.y + R + 24, { align: "center", size: 14 });
+    if (laserOn && !predict && info.where === "liquid") {
+      const sc = Math.max(...S.mag.map(m => m.sc));
+      text(sc === 0 ? "Light passes straight through: the ions are too small to bounce it" : "Light bounces off the particles in all directions", MAG.x, MAG.y + R + 44, { align: "center", w: 400, size: 13, col: K.muted });
+    }
+  }
+
+  // ---------- homogeniser animation ----------
+  function startHomog() {
+    if (beakers.one.sub !== "raw" || homogAnim) return;
+    homogAnim = { t: 0, big: [], small: [], spawn: 0 };
+    stirBeaker(beakers.one); stirAnim = 1.0;
+  }
+  function stepHomog(dt) {
+    const h = homogAnim; if (!h) return;
+    h.t += dt; h.spawn += dt;
+    const mx = MAG.x;
+    if (h.t < 5.2 && h.spawn > 0.28) { h.spawn = 0; h.big.push({ x: MAG.x - 165, y: MAG.y + (rnd() * 2 - 1) * 70, r: 13 + rnd() * 10 }); }
+    for (let i = h.big.length - 1; i >= 0; i--) {
+      const p = h.big[i]; p.x += 95 * dt; p.y += (MAG.y - p.y) * 0.4 * dt;
+      if (p.x + p.r * 0.3 > mx - 6) {
+        h.big.splice(i, 1);
+        const n = Math.round(p.r * p.r / 18);
+        for (let k = 0; k < n; k++) h.small.push({ x: mx + 8, y: p.y + (rnd() * 2 - 1) * p.r, vx: 70 + rnd() * 90, vy: (rnd() * 2 - 1) * 50, r: 2.5 + rnd() * 2 });
+      }
+    }
+    for (const p of h.small) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 0.8 * dt; p.vy *= 1 - 0.8 * dt; }
+    h.small = h.small.filter(p => p.x < MAG.x + 190);
+    if (h.t > 7) {
+      homogAnim = null; current = "homo"; beakers.one = makeBeaker("homo"); syncButtons();
+      flash("Done: the milk is now homogenised. Its fat droplets are about 10 times narrower. Fast-forward and see whether any cream forms.");
+    }
+  }
+  function drawHomog() {
+    const h = homogAnim, x0 = MAG.x - 170, x1 = MAG.x + 190, y0 = MAG.y - 150, y1 = MAG.y + 150, mx = MAG.x;
+    ctx.fillStyle = "#0d2232"; ctx.strokeStyle = K.glass; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x0, y0, x1 - x0, y1 - y0, 12) : ctx.rect(x0, y0, x1 - x0, y1 - y0); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 + 2, y0 + 2, x1 - x0 - 4, y1 - y0 - 4); ctx.clip();
+    ctx.fillStyle = "rgba(222,232,250,0.07)"; ctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    for (const p of h.big) circle(p.x, p.y, p.r, K.fat, K.fatline, 1.5);
+    for (const p of h.small) circle(p.x, p.y, p.r, K.fat, K.fatline, 1);
+    // the fine mesh / narrow gap
+    ctx.fillStyle = "#6f8797";
+    for (let y = y0; y < y1; y += 12) ctx.fillRect(mx - 4, y, 8, 9);
+    ctx.restore();
+    text("Homogeniser (zoomed in)", MAG.x + 10, y0 - 16, { align: "center", disp: true, size: 15 });
+    text("High pressure →", x0 + 14, y1 - 14, { size: 13, col: K.muted, w: 400 });
+    text("tiny gaps", mx, y0 + 18, { align: "center", size: 13, col: K.ink });
+    text("Big fat globules are forced through tiny gaps", MAG.x + 10, y1 + 24, { align: "center", size: 13.5, w: 400 });
+    text("and smash into many small droplets", MAG.x + 10, y1 + 42, { align: "center", size: 13.5, w: 400 });
+  }
+
+  // ---------- size scale strip ----------
+  const SC = { x0: 60, x1: 930, y: 556, lo: -10, hi: -3 };
+  const sx = m => SC.x0 + (Math.log10(m) - SC.lo) / (SC.hi - SC.lo) * (SC.x1 - SC.x0);
+  function drawScale() {
+    const y = SC.y, zones = [[1e-10, 1e-9, "Solution", "rgba(70,150,220,0.30)"], [1e-9, 1e-6, "Colloid", "rgba(150,110,240,0.30)"], [1e-6, 1e-4, "Suspension", "rgba(230,160,50,0.30)"], [1e-4, 1e-3, "Settles at once", "rgba(200,170,120,0.30)"]];
+    ctx.fillStyle = "#0e1820"; ctx.fillRect(0, y - 52, W, H - y + 52);
+    text("Particle size scale", SC.x0, y + 62, { disp: true, size: 12.5, col: K.muted });
+    for (const [a, b2, name, col] of zones) {
+      ctx.fillStyle = col; ctx.fillRect(sx(a), y, sx(b2) - sx(a), 20);
+      text(predict && name !== "Settles at once" ? "?" : name, (sx(a) + sx(b2)) / 2, y + 15, { align: "center", size: 12.5 });
+    }
+    ctx.strokeStyle = K.muted; ctx.lineWidth = 1;
+    const labs = ["0.1 nm", "1 nm", "10 nm", "100 nm", "1 µm", "10 µm", "100 µm", "1 mm"];
+    for (let e = SC.lo; e <= SC.hi; e++) {
+      const x = sx(Math.pow(10, e));
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 26); ctx.stroke();
+      text(labs[e - SC.lo], x, y + 40, { align: "center", mono: true, size: 11.5, col: K.muted, w: 500 });
+    }
+    text("1 µm = 0.001 mm   ·   1 nm = 0.000001 mm   ·   each step is 10 times bigger", SC.x1, y + 62, { align: "right", size: 11.5, col: K.muted, w: 400 });
+    // markers
+    const list = mode === "one" ? [beakers.one.sub] : ORDER;
+    if (predict && mode === "one") return;
+    let lane = 0; const used = [], seen = new Set();
+    for (const k of list) for (const [a, b2, label] of SUBS[k].ranges) {
+      if (seen.has(label)) continue; seen.add(label);
+      const xa = sx(a), xb = Math.max(xa + 6, sx(b2));
+      ctx.font = '700 12px "Atkinson Hyperlegible", sans-serif';
+      const lw = ctx.measureText(label).width;
+      const lx0 = Math.min(xa, (xa + xb) / 2 - lw / 2) - 4, lx1 = Math.max(xb, (xa + xb) / 2 + lw / 2) + 4;
+      lane = 0; while (used.some(u => u.lane === lane && !(lx1 < u.a || lx0 > u.b))) lane++;
+      used.push({ lane, a: lx0, b: lx1 });
+      const yy = y - 8 - lane * 15;
+      ctx.fillStyle = "#3ec3d3"; ctx.fillRect(xa, yy - 2, xb - xa, 4);
+      text(label, (xa + xb) / 2, yy - 5, { align: "center", size: 12 });
+    }
+  }
+
+  // ---------- main draw ----------
+  function fmtTime(t) {
+    if (t < 60) return Math.floor(t) + " s";
+    if (t < 3600) return Math.floor(t / 60) + " min " + String(Math.floor(t % 60)).padStart(2, "0") + " s";
+    if (t < 86400) return Math.floor(t / 3600) + " h " + String(Math.floor(t % 3600 / 60)).padStart(2, "0") + " min";
+    return Math.floor(t / 86400) + " d " + Math.floor(t % 86400 / 3600) + " h";
+  }
+  function draw() {
+    const s = cv.width / W; ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.fillStyle = K.stage; ctx.fillRect(0, 0, W, H);
+    if (mode === "one") {
+      const b = beakers.one, g = G1;
+      drawBeaker(b, g, true);
+      if (homogAnim) drawHomog(); else drawMag();
+      text(SUBS[b.sub].name + (SUBS[b.sub].milk ? "" : " in water"), g.bx0 - 6, 30, { disp: true, size: 18 });
+      if (!predict) text(SUBS[b.sub].type, g.bx0 - 6, 50, { size: 13, col: K.accent });
+      if (labelsOn) {
+        const ly = g.top + laserY * (g.floor - g.top);
+        text("Drag to move", (g.lx0 + g.lx1) / 2, ly - 26, { align: "center", size: 12.5, col: K.muted });
+        text("Click switch: on/off", (g.lx0 + g.lx1) / 2, ly + 34, { align: "center", size: 12.5, col: K.muted });
+        text("Screen", g.sx + 12, g.rim - 30, { align: "center", size: 13, col: K.muted });
+        text("% of light that gets through", g.sx + 12, g.rim - 15, { align: "center", size: 11.5, col: K.muted, w: 400 });
+        const cf = creamFrac(b), sf = sedFrac(b);
+        if (cf > 0.012) text("Cream layer", g.bx1 - 8, g.top + cf * (g.floor - g.top) / 2 + 5, { align: "right", size: 13, col: "#5a4310" });
+        if (sf > 0.012) text("Sediment", g.bx1 - 8, g.floor - sf * (g.floor - g.top) / 2 + 5, { align: "right", size: 13, col: "#3d2f18" });
+      }
+      text(fmtTime(b.t) + " since stirring", W - 16, 30, { align: "right", mono: true, size: 13, col: K.muted });
+    } else {
+      all.forEach((b, i) => {
+        const g = cellGeom(i);
+        drawBeaker(b, g, false);
+        text(SUBS[b.sub].short || SUBS[b.sub].name, g.nx, g.ny, { size: 14, disp: true });
+        if (!predict) text(SUBS[b.sub].type, g.nx, g.ny + 17, { size: 12, col: K.accent });
+      });
+      const g = cellGeom(7);
+      text("Same laser height", g.nx + 4, g.ny + 30, { disp: true, size: 15 });
+      text("in every beaker.", g.nx + 4, g.ny + 50, { disp: true, size: 15 });
+      text(fmtTime(all[0].t) + " since stirring", g.nx + 4, g.ny + 84, { mono: true, size: 13, col: K.muted });
+      text("Fast-forward, then move", g.nx + 4, g.ny + 118, { size: 13.5, col: K.muted, w: 400 });
+      text("the laser up and down.", g.nx + 4, g.ny + 136, { size: 13.5, col: K.muted, w: 400 });
+      text("Click a beaker to zoom in.", g.nx + 4, g.ny + 162, { size: 13.5, col: K.muted, w: 400 });
+    }
+    drawScale();
+    if (paused) text("Paused", W - 16, 52, { align: "right", disp: true, size: 16, col: K.accent });
+  }
+
+  // ---------- panel ----------
+  const $ = id => document.getElementById(id);
+  const adds = $("adds");
+  ORDER.forEach((k, i) => {
+    const S = SUBS[k], bt = document.createElement("button");
+    bt.type = "button"; bt.className = "add" + (i === 6 ? " wide" : ""); bt.dataset.sub = k;
+    bt.innerHTML = `<span class="sw" style="background:${S.sw}"></span><b>${S.name}</b><small class="type">${S.type}</small>`;
+    bt.addEventListener("click", () => choose(k));
+    adds.appendChild(bt);
+  });
+  function syncButtons() {
+    adds.querySelectorAll(".add").forEach(b => b.setAttribute("aria-pressed", String(mode === "one" && b.dataset.sub === current)));
+    $("homogBox").hidden = !(mode === "one" && current === "raw");
+    $("homogenise").disabled = !!homogAnim;
+  }
+  function choose(k) {
+    homogAnim = null; current = k; beakers.one = makeBeaker(k); stirAnim = 0.9;
+    if (mode !== "one") setMode("one");
+    syncButtons(); msgUntil = 0;
+  }
+  let msg = "", msgUntil = 0;
+  function flash(t) { msg = t; msgUntil = simWall + 7; }
+
+  function nowText(b) {
+    const S = SUBS[b.sub], bm = b.beam || { tau: 0, trans: 1, where: "liquid", entry: 0 };
+    if (predict) return "Predict first: will you see the beam inside the liquid? Will anything settle or float? Then fast-forward and check. Turn off Predict mode to see the explanation.";
+    const sed = layerShare(b, "sed"), cream = layerShare(b, "cream");
+    switch (b.sub) {
+      case "salt": return "The salt has dissolved into sodium and chloride ions. They are far too small to scatter light, so the beam can't be seen in the liquid and nearly all of it reaches the screen. Nothing will ever settle out.";
+      case "cuso4": return "Blue, but still clear (transparent). Coloured isn't the same as cloudy: the dissolved ions are too small to scatter the light, so the beam is invisible inside the solution.";
+      case "gel": return "The liquid looks almost clear, yet you can see the beam's path. Gelatine particles are big enough to scatter some light sideways into your eyes (the Tyndall effect), but small enough to stay evenly spread forever.";
+      case "chalk":
+        if (bm.where === "sed") return "The laser is pointing into the sediment. Move it up to see the liquid above.";
+        if (sed < 0.12) return "Cloudy: chalk particles scatter the beam so strongly that little light reaches the screen. They are big and dense, so they are slowly sinking. Try speeding up time.";
+        if (sed < 0.85) return `${Math.round(sed * 100)}% of the chalk has settled. The biggest particles fall fastest, so the water clears from the top down. Move the laser up and down to compare.`;
+        return "Nearly all the chalk is on the bottom as sediment, and the water above is clear again. A suspension separates if you leave it. Press Stir to mix it up again.";
+      case "sand":
+        if (sed < 0.98) return "Sand grains are huge and heavy compared with the other particles. They sink within seconds. The beam only glints off the few grains crossing it.";
+        return "All the sand is already on the bottom, and the water above is clear, so the beam passes straight through. The sand could be separated by decanting or filtering.";
+      case "raw":
+        if (bm.where === "cream") return "The laser is in the cream layer: fat globules packed together. Move it down to the milk below.";
+        if (cream < 0.05) return "Milk fresh from the cow is a colloid, but its fat globules are large for a colloid. Fat is less dense than the watery milk, so the globules slowly float up. Set the speed to \"1 s = 1 h\".";
+        if (cream < 0.75) return `A cream layer is forming on top: ${Math.round(cream * 100)}% of the fat has risen so far. The milk below is still white because the tiny protein particles never settle.`;
+        return "Most of the fat has floated up into a thick cream layer. Below it is skim milk, still white because of the protein particles (a colloid). Press Stir to mix the cream back in, or homogenise it.";
+      case "homo":
+        if (b.t > 86400) return `${fmtTime(b.t)} later and still evenly mixed. The tiny fat droplets rise so slowly that the jostling of water molecules keeps them spread out. No cream layer forms.`;
+        return "Homogenised: the fat droplets are under 1 µm, so they rise about 100 times slower than in unhomogenised milk. The milk stays evenly mixed for weeks. The beam hardly gets in, because the milk scatters light so strongly that the glass glows.";
+    }
+    return "";
+  }
+  function lookText(b, y) {
+    const S = SUBS[b.sub], info = tauAt(b, y);
+    if (info.where === "cream") return "Thick yellowish cream";
+    if (info.where === "sed") return S.grains ? "Sand on the bottom" : "Chalk sediment";
+    const t = info.tau;
+    if (S.grains) return b.grains.some(g => g.y0 + fall(S.classes[g.c], b.t) < 1) ? "Clear, grains falling" : "Clear";
+    if (t < 0.05) return b.sub === "cuso4" ? "Clear, blue" : "Clear (see-through)";
+    if (t < 0.5) return "Almost clear, faint haze";
+    if (t < 2) return "Slightly cloudy";
+    if (t < 8) return "Cloudy";
+    return "White, can't see through";
+  }
+  const CHIP = { sol: "sol", col: "col", sus: "sus", ins: "ins" };
+  function updatePanel() {
+    $("clock").textContent = fmtTime(mode === "one" ? beakers.one.t : all[0].t);
+    const obs = $("obs");
+    if (mode !== "one") {
+      obs.hidden = true;
+      $("now").textContent = predict ? "All seven mixtures, stirred at the same moment. Predict which ones will show the beam and which will change over time. Then fast-forward." :
+        "Compare the beams: none in the two solutions, a clear beam in gelatine, a bright beam in the chalk, and glowing milk. Fast-forward to 1 s = 1 h and watch which ones change.";
+      return;
+    }
+    obs.hidden = false;
+    const b = beakers.one, S = SUBS[b.sub], bm = b.beam || { tau: 0, trans: 1, where: "liquid", entry: 0 };
+    const chip = $("oType"); chip.className = "chip " + (predict ? "q" : CHIP[S.chip]); chip.textContent = predict ? "?" : S.type;
+    $("oSize").textContent = predict ? "?" : (S.sizeShort || S.size.replace(/ \(ions\)/, ""));
+    $("oLook").textContent = lookText(b, laserY);
+    let beam;
+    if (!laserOn) beam = "Laser is off";
+    else if (bm.where === "sed") beam = "Blocked by sediment";
+    else if (bm.where === "cream") beam = "Only where it enters";
+    else if (S.grains) beam = b.grains.some(g => { const y = g.y0 + fall(S.classes[g.c], b.t); return y < 1 && Math.abs(y - laserY) < 0.02; }) ? "Glints off grains" : "No";
+    else if (bm.entry < 0.08) beam = "No";
+    else if (bm.tau > 8) beam = "Glows, then fades fast";
+    else if (bm.entry < 0.5) beam = "Yes, faint";
+    else beam = "Yes, clearly";
+    $("oBeam").textContent = beam;
+    $("oSpot").textContent = laserOn ? (bm.trans > 0.995 ? "about 100%" : bm.trans < 0.005 ? "almost none" : Math.round(bm.trans * 100) + "%") : "–";
+    let st;
+    if (S.sedMax) st = Math.round(layerShare(b, "sed") * 100) + "% on the bottom";
+    else if (S.creamMax) { const c = layerShare(b, "cream"); st = c < 0.005 ? "Fat evenly spread" : (c < 0.1 ? (c * 100).toFixed(1) : Math.round(c * 100)) + "% of fat in cream"; }
+    else st = "Nothing settles";
+    $("oSettle").textContent = st;
+    $("now").textContent = simWall < msgUntil ? msg : nowText(b);
+  }
+
+  // ---------- controls ----------
+  function setMode(m) {
+    mode = m; $("vOne").setAttribute("aria-pressed", String(m === "one")); $("vAll").setAttribute("aria-pressed", String(m === "all"));
+    if (m === "all") { homogAnim = null; all.forEach(stirBeaker); stirAnim = 0.9; }
+    syncButtons();
+  }
+  $("vOne").addEventListener("click", () => setMode("one"));
+  $("vAll").addEventListener("click", () => setMode("all"));
+  function stir() { if (mode === "one") stirBeaker(beakers.one); else all.forEach(stirBeaker); stirAnim = 0.9; msgUntil = 0; }
+  $("stir").addEventListener("click", stir);
+  function tog(id, get, set, onText, offText) {
+    const el = $(id); el.addEventListener("click", () => { set(!get()); el.setAttribute("aria-pressed", String(get())); if (onText) el.textContent = get() ? onText : offText; });
+  }
+  tog("pause", () => paused, v => paused = v);
+  tog("labels", () => labelsOn, v => labelsOn = v);
+  function setLaser(v) { laserOn = v; if (!v) photons = []; }
+  tog("predict", () => predict, v => { predict = v; document.body.classList.toggle("predict", v); });
+  document.querySelectorAll(".seg [data-speed]").forEach(bt => bt.addEventListener("click", () => {
+    speed = +bt.dataset.speed; document.querySelectorAll(".seg [data-speed]").forEach(o => o.setAttribute("aria-pressed", String(o === bt)));
+  }));
+  $("homogenise").addEventListener("click", () => { startHomog(); syncButtons(); });
+  $("fs").addEventListener("click", () => {
+    const lab = $("lab");
+    if (document.fullscreenElement) document.exitFullscreen?.(); else lab.requestFullscreen?.().catch(() => {});
+  });
+  // drag on the canvas to move the laser; click a beaker in compare view to zoom in
+  function canvasPoint(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H }; }
+  let dragging = null;
+  const inBox = (p, b, pad) => p.x > b.x0 - pad && p.x < b.x1 + pad && p.y > b.y0 - pad && p.y < b.y1 + pad;
+  cv.addEventListener("pointerdown", e => {
+    const p = canvasPoint(e);
+    const geoms = mode === "one" ? [G1] : ORDER.map((_, i) => cellGeom(i));
+    for (const g of geoms) { // the laser itself: switch toggles, body drags
+      const L = laserBox(g);
+      if (inBox(p, L.sw, 4)) { setLaser(!laserOn); return; }
+      if (inBox(p, L, 6)) { dragging = { g, off: p.y - (g.top + laserY * (g.floor - g.top)) }; cv.setPointerCapture(e.pointerId); return; }
+    }
+    if (mode === "one") {
+      if (p.x > G1.bx0 - 10 && p.x < G1.bx1 + 60 && p.y > G1.top - 10 && p.y < G1.floor + 10) { dragging = { g: G1, off: 0 }; cv.setPointerCapture(e.pointerId); moveLaser(p); }
+    } else {
+      for (let i = 0; i < 7; i++) { const g = cellGeom(i); if (p.x > g.nx - 8 && p.x < g.nx + 230 && p.y > g.ny - 20 && p.y < g.floor + 20) { choose(ORDER[i]); break; } }
+    }
+  });
+  cv.addEventListener("pointermove", e => {
+    const p = canvasPoint(e);
+    if (!dragging) { let hand = false; for (const g of (mode === "one" ? [G1] : ORDER.map((_, i) => cellGeom(i)))) { const L = laserBox(g); if (inBox(p, L, 6)) { hand = inBox(p, L.sw, 4) ? "pointer" : "grab"; break; } } cv.style.cursor = hand || ""; }
+  });
+  cv.addEventListener("pointermove", e => { if (dragging) moveLaser(canvasPoint(e)); });
+  cv.addEventListener("pointerup", () => dragging = null);
+  cv.addEventListener("pointercancel", () => dragging = null);
+  function moveLaser(p) { const g = dragging ? dragging.g : G1, y = p.y - (dragging ? dragging.off : 0); laserY = clamp((y - g.top) / (g.floor - g.top), 0.04, 0.96); }
+  document.addEventListener("keydown", e => {
+    if (e.target.closest && e.target.closest("input")) return;
+    const n = +e.key; if (n >= 1 && n <= 7) { choose(ORDER[n - 1]); return; }
+    const k = e.key.toLowerCase();
+    if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); laserY = clamp(laserY + (e.key === "ArrowUp" ? -0.03 : 0.03), 0.04, 0.96); return; }
+    if (k === "s") stir(); else if (k === "l") setLaser(!laserOn); else if (k === "p") $("pause").click(); else if (k === "c") setMode(mode === "one" ? "all" : "one");
+  });
+
+  // ---------- loop ----------
+  let last = performance.now(), panelT = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (!paused) {
+      simWall += dt;
+      if (stirAnim > 0) stirAnim = Math.max(0, stirAnim - dt);
+      else {
+        const adv = dt * speed;
+        if (mode === "one") { if (!homogAnim) beakers.one.t += adv; } else all.forEach(b => b.t += adv);
+      }
+      if (stirAnim > 0) { if (mode === "one") stirBeaker(beakers.one); else all.forEach(b => { const keep = b.sedTex; stirBeaker(b); b.sedTex = keep; }); }
+      if (mode === "one") { stepMag(dt); stepHomog(dt); }
+    }
+    draw();
+    panelT += dt; if (panelT > 0.15) { panelT = 0; updatePanel(); }
+    requestAnimationFrame(frame);
+  }
+  syncButtons(); updatePanel(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,882 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Dissolving Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500;700&family=Sora:wght@600;700&display=swap">
+<style>
+/* Layout: a lab bench. Big beaker canvas on the left (made for a projector), control panel on the right, explanation cards below. */
+:root {
+  --bg: #e9eff2; --panel: #ffffff; --ink: #122330; --muted: #536a78; --line: #cdd9e0;
+  --accent: #0b7685; --accent-ink: #ffffff; --accent-soft: #d6eef1;
+  --chip-unsat: #d8ecf8; --chip-unsat-ink: #10507a;
+  --chip-sat: #fbe9c8; --chip-sat-ink: #7a4b05;
+  --chip-super: #e9e0fb; --chip-super-ink: #4b2a9a;
+  --chip-ins: #e7e2da; --chip-ins-ink: #5a4a33;
+  --c-stage: #f5f8fa; --c-water: rgba(110,185,222,0.20); --c-surface: rgba(60,140,190,0.55);
+  --c-glass: #7c96a5; --c-o: #d6432f; --c-h: #ffffff; --c-hline: #8ea2ae;
+  --c-sugar: #e8a33a; --c-sugarline: #95600f; --c-na: #7a4fd0; --c-cl: #2b9a55;
+  --c-sand: #c8a26a; --c-sandline: #876a39; --c-bond: #5a6c78;
+  --c-ink: #122330; --c-muted: #5c7280; --c-callout: #122330; --c-calloutink: #ffffff; --c-accent: #0b7685;
+  --f-display: "Sora", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b141b; --panel: #12202a; --ink: #e2ecf1; --muted: #93a8b4; --line: #233745;
+  --accent: #3ec3d3; --accent-ink: #04232a; --accent-soft: #123a42;
+  --chip-unsat: #12324a; --chip-unsat-ink: #9fd3f5;
+  --chip-sat: #3d2c0d; --chip-sat-ink: #f7cd85;
+  --chip-super: #2c2050; --chip-super-ink: #cdb9ff;
+  --chip-ins: #332c22; --chip-ins-ink: #dccbb0;
+  --c-stage: #0e1b24; --c-water: rgba(70,150,205,0.16); --c-surface: rgba(110,190,235,0.5);
+  --c-glass: #8fb0c2; --c-o: #f05b46; --c-h: #eef4f7; --c-hline: #5c7381;
+  --c-sugar: #f0b04a; --c-sugarline: #b97c1f; --c-na: #9c74f2; --c-cl: #3dc06d;
+  --c-sand: #d2ae75; --c-sandline: #8d7144; --c-bond: #9fb2be;
+  --c-ink: #e2ecf1; --c-muted: #93a8b4; --c-callout: #e2ecf1; --c-calloutink: #0b141b; --c-accent: #3ec3d3;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #0b141b; --panel: #12202a; --ink: #e2ecf1; --muted: #93a8b4; --line: #233745;
+  --accent: #3ec3d3; --accent-ink: #04232a; --accent-soft: #123a42;
+  --chip-unsat: #12324a; --chip-unsat-ink: #9fd3f5;
+  --chip-sat: #3d2c0d; --chip-sat-ink: #f7cd85;
+  --chip-super: #2c2050; --chip-super-ink: #cdb9ff;
+  --chip-ins: #332c22; --chip-ins-ink: #dccbb0;
+  --c-stage: #0e1b24; --c-water: rgba(70,150,205,0.16); --c-surface: rgba(110,190,235,0.5);
+  --c-glass: #8fb0c2; --c-o: #f05b46; --c-h: #eef4f7; --c-hline: #5c7381;
+  --c-sugar: #f0b04a; --c-sugarline: #b97c1f; --c-na: #9c74f2; --c-cl: #3dc06d;
+  --c-sand: #d2ae75; --c-sandline: #8d7144; --c-bond: #9fb2be;
+  --c-ink: #e2ecf1; --c-muted: #93a8b4; --c-callout: #e2ecf1; --c-calloutink: #0b141b; --c-accent: #3ec3d3;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5; }
+.wrap { max-width: 1320px; margin: 0 auto; padding-block: 20px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 20px; }
+.top { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.eyebrow { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+h1 { margin: 2px 0 0; font-family: var(--f-display); font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
+.lede { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+h2 { font-family: var(--f-display); font-size: 14px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+h3 { font-family: var(--f-display); font-size: 18px; margin: 0 0 6px; text-wrap: balance; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 14px; font-weight: 700; }
+.btn:hover { border-color: var(--accent); }
+.btn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+.lab { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.lab:fullscreen { background: var(--bg); padding: 16px; overflow: auto; grid-template-columns: minmax(0, 1fr) 360px; }
+.stage { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 10px; display: grid; gap: 10px; }
+canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; max-width: 100%; border-radius: 6px; }
+.lab:fullscreen canvas { max-height: calc(100vh - 110px); width: auto; margin: 0 auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); padding: 0 6px 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend svg { flex: none; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 18px; min-width: 0; }
+.adds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.add { border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 10px 6px; display: grid; justify-items: center; gap: 2px; }
+.add:hover { border-color: var(--accent); }
+.add:active { transform: translateY(1px); }
+.add b { font-size: 16px; }
+.add small { color: var(--muted); font-size: 13px; }
+.temprow { display: flex; align-items: center; gap: 12px; }
+.temprow input { flex: 1; min-width: 0; accent-color: var(--accent); height: 28px; }
+.temprow output { font-family: var(--f-mono); font-weight: 700; font-size: 20px; min-width: 4.2ch; text-align: right; font-variant-numeric: tabular-nums; }
+.hint { margin: 4px 0 0; font-size: 14px; color: var(--muted); min-height: 1.5em; }
+.toggles { display: flex; flex-wrap: wrap; gap: 8px; }
+.reads { display: grid; gap: 12px; }
+.read { display: grid; gap: 4px; }
+.read .row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.read .name { font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+.chip { font-size: 12px; font-weight: 700; letter-spacing: .03em; padding: 2px 8px; border-radius: 99px; background: var(--line); color: var(--muted); white-space: nowrap; }
+.chip.unsat { background: var(--chip-unsat); color: var(--chip-unsat-ink); }
+.chip.sat { background: var(--chip-sat); color: var(--chip-sat-ink); }
+.chip.super { background: var(--chip-super); color: var(--chip-super-ink); }
+.chip.ins { background: var(--chip-ins); color: var(--chip-ins-ink); }
+.nums { font-family: var(--f-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { position: relative; height: 10px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--accent); border-radius: 5px; transition: width .25s; }
+.bar b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); left: 75%; }
+.seed { background: var(--chip-super); color: var(--chip-super-ink); border-radius: 8px; padding: 12px; display: grid; gap: 8px; font-size: 14px; }
+.seed[hidden] { display: none; }
+.seed p { margin: 0; }
+.seed .btn { justify-self: start; }
+.now { margin: 0; padding: 12px; border-radius: 8px; background: var(--accent-soft); font-size: 15px; min-height: 4.6em; }
+.keys { margin: 0; font-size: 12px; color: var(--muted); }
+
+.notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px 18px; min-width: 0; }
+.card p { margin: 0 0 8px; max-width: 65ch; }
+.card p:last-child { margin-bottom: 0; }
+.card .try { color: var(--muted); font-size: 15px; }
+.card svg { display: block; margin: 4px 0 10px; max-width: 100%; }
+.key-term { font-weight: 700; }
+.card.wide { grid-column: span 3; }
+@media (max-width: 1000px) { .lab { grid-template-columns: minmax(0, 1fr); } .notes { grid-template-columns: repeat(2, minmax(0, 1fr)); } .card.wide { grid-column: span 2; } }
+@media (max-width: 620px) { .notes { grid-template-columns: minmax(0, 1fr); } .card.wide { grid-column: auto; } .adds { gap: 6px; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <p class="eyebrow">Chapter 4 · Solutions</p>
+      <h1>Dissolving Lab</h1>
+      <p class="lede">Add a solute to 100 mL of water and watch the water molecules pull it apart to make a solution.</p>
+    </div>
+    <button class="btn" id="fs" type="button">Full screen</button>
+  </header>
+
+  <main class="lab" id="lab">
+    <section class="stage">
+      <canvas id="sim" width="800" height="600" role="img" aria-label="Particle model of a beaker of water. Solute particles dissolve as water molecules surround them."></canvas>
+      <div class="legend" aria-label="Key">
+        <span><svg width="26" height="20" viewBox="-13 -10 26 20"><circle cx="-5.2" cy="4.5" r="3.4" fill="var(--c-h)" stroke="var(--c-hline)"/><circle cx="5.2" cy="4.5" r="3.4" fill="var(--c-h)" stroke="var(--c-hline)"/><circle cx="0" cy="-1.5" r="5.6" fill="var(--c-o)"/></svg>Water molecule (red O, white H)</span>
+        <span><svg width="20" height="20" viewBox="-10 -10 20 20"><polygon points="7.5,0 3.75,6.5 -3.75,6.5 -7.5,0 -3.75,-6.5 3.75,-6.5" fill="var(--c-sugar)" stroke="var(--c-sugarline)" stroke-width="1.5"/></svg>Sugar molecule</span>
+        <span><svg width="18" height="18" viewBox="-9 -9 18 18"><circle r="6" fill="var(--c-na)"/><text y="3.5" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">+</text></svg>Sodium ion Na⁺</span>
+        <span><svg width="20" height="20" viewBox="-10 -10 20 20"><circle r="8.5" fill="var(--c-cl)"/><text y="4" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">−</text></svg>Chloride ion Cl⁻</span>
+        <span><svg width="20" height="20" viewBox="-10 -10 20 20"><polygon points="7,1 3,6.5 -4,6 -7.5,0 -3,-6.5 5,-5" fill="var(--c-sand)" stroke="var(--c-sandline)" stroke-width="1.2"/></svg>Sand grain</span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Controls">
+      <div>
+        <h2>Add to the beaker</h2>
+        <div class="adds">
+          <button class="add" type="button" data-sub="sugar" id="add-sugar"><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><polygon points="8,0 4,7 -4,7 -8,0 -4,-7 4,-7" fill="var(--c-sugar)" stroke="var(--c-sugarline)" stroke-width="1.5"/></svg><b>Sugar</b><small>50 g scoop</small></button>
+          <button class="add" type="button" data-sub="salt" id="add-salt"><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><circle cx="-4" cy="0" r="4.5" fill="var(--c-na)"/><circle cx="4.5" cy="0" r="6" fill="var(--c-cl)"/></svg><b>Salt</b><small>10 g scoop</small></button>
+          <button class="add" type="button" data-sub="sand" id="add-sand"><svg width="22" height="22" viewBox="-11 -11 22 22" aria-hidden="true"><polygon points="7,1 3,6.5 -4,6 -7.5,0 -3,-6.5 5,-5" fill="var(--c-sand)" stroke="var(--c-sandline)" stroke-width="1.2"/></svg><b>Sand</b><small>20 g scoop</small></button>
+        </div>
+      </div>
+
+      <div>
+        <h2><label for="temp">Water temperature</label></h2>
+        <div class="temprow">
+          <input type="range" id="temp" min="0" max="100" step="1" value="25">
+          <output id="tempOut" for="temp">25 °C</output>
+        </div>
+        <p class="hint" id="tempHint"></p>
+      </div>
+
+      <div class="toggles">
+        <button class="btn" type="button" id="stir" aria-pressed="false">Stir</button>
+        <button class="btn" type="button" id="labels" aria-pressed="true">Labels</button>
+        <button class="btn" type="button" id="pause" aria-pressed="false">Pause</button>
+        <button class="btn" type="button" id="empty">Empty beaker</button>
+      </div>
+
+      <div>
+        <h2>In the beaker</h2>
+        <div class="reads" id="reads"></div>
+      </div>
+
+      <div class="seed" id="seedBox" hidden>
+        <p id="seedText">This solution is supersaturated.</p>
+        <button class="btn" type="button" id="seed">Drop in a seed crystal</button>
+      </div>
+
+      <p class="now" id="now" aria-live="polite"></p>
+      <p class="keys">Keys: 1 sugar · 2 salt · 3 sand · S stir · L labels · P pause</p>
+    </aside>
+  </main>
+
+  <section class="notes" aria-label="What is going on">
+    <article class="card">
+      <h3>Water is polar</h3>
+      <svg width="230" height="110" viewBox="0 0 230 110" role="img" aria-label="Water molecule with a slightly negative oxygen end and slightly positive hydrogen ends">
+        <circle cx="88" cy="74" r="15" fill="var(--c-h)" stroke="var(--c-hline)" stroke-width="1.5"/>
+        <circle cx="142" cy="74" r="15" fill="var(--c-h)" stroke="var(--c-hline)" stroke-width="1.5"/>
+        <circle cx="115" cy="46" r="26" fill="var(--c-o)"/>
+        <text x="115" y="52" text-anchor="middle" font-family="Sora, sans-serif" font-weight="700" font-size="17" fill="#fff">O</text>
+        <text x="88" y="79" text-anchor="middle" font-family="Sora, sans-serif" font-weight="700" font-size="13" fill="#4a5a64">H</text>
+        <text x="142" y="79" text-anchor="middle" font-family="Sora, sans-serif" font-weight="700" font-size="13" fill="#4a5a64">H</text>
+        <text x="160" y="24" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="16" fill="var(--ink)">δ−</text>
+        <text x="52" y="104" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="16" fill="var(--ink)">δ+</text>
+        <text x="160" y="104" font-family="Atkinson Hyperlegible, sans-serif" font-weight="700" font-size="16" fill="var(--ink)">δ+</text>
+      </svg>
+      <p>Each water molecule has a slightly negative end (the oxygen, <span class="key-term">δ−</span>) and two slightly positive ends (the hydrogens, <span class="key-term">δ+</span>). These charged ends tug on the particles at the surface of a solid.</p>
+      <p class="try">Turn on Labels to see one water molecule marked in the beaker.</p>
+    </article>
+    <article class="card">
+      <h3>Sugar: molecules are separated</h3>
+      <p>Sugar is made of <span class="key-term">molecules</span>. The atoms inside each molecule are held together by strong <span class="key-term">covalent bonds</span>. The molecules are only weakly attracted to each other (dashed lines in the crystal).</p>
+      <p>Water pulls whole sugar molecules away from the crystal. The molecules are separated but not broken. Each dissolved molecule is still sugar.</p>
+    </article>
+    <article class="card">
+      <h3>Salt: ions are ripped apart</h3>
+      <p>Salt (sodium chloride) is made of <span class="key-term">ions</span>: positive sodium ions (Na⁺) and negative chloride ions (Cl⁻) held together by <span class="key-term">ionic bonds</span> (solid lines).</p>
+      <p>Water's δ− oxygen ends attract Na⁺ and its δ+ hydrogen ends attract Cl⁻. The ions are pulled apart from each other, and each one ends up surrounded by water molecules.</p>
+    </article>
+    <article class="card">
+      <h3>Sand: insoluble</h3>
+      <p>The particles in sand hold together far too strongly for water to pull them apart, so sand is <span class="key-term">insoluble</span>. It settles to the bottom.</p>
+      <p class="try">Turn on Stir with sand in the beaker. It swirls around for a while, then settles again. Sand and water make a heterogeneous mixture.</p>
+    </article>
+    <article class="card">
+      <h3>Temperature</h3>
+      <p>In warmer water the particles move faster and hit the solid more often and harder, so the solute <span class="key-term">dissolves faster</span>. Warmer water can usually hold more solute too: the <span class="key-term">solubility</span> increases.</p>
+      <p class="try">Sugar: about 200 g dissolves in 100 mL at 20 °C, and about 360 g at 80 °C. Salt dissolves faster when hot, but the amount it can hold only rises a little (about 36 g to 38 g).</p>
+    </article>
+    <article class="card">
+      <h3>Saturated and supersaturated</h3>
+      <p>When no more solute can dissolve, the solution is <span class="key-term">saturated</span> (the saturation point). Any extra solid sinks and stays on the bottom.</p>
+      <p>A <span class="key-term">supersaturated</span> solution holds more solute than it normally could. Heat the water, dissolve extra solute, then cool it with no solid left in the beaker.</p>
+      <p class="try">Try it: heat to 80 °C, add 6 scoops of sugar, wait for it all to dissolve, then cool to 20 °C. Then drop in a seed crystal.</p>
+    </article>
+  </section>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  // ---------- geometry (logical canvas units) ----------
+  const W = 800, H = 600;
+  const BX0 = 70, BX1 = 710, RIM = 36, WT = 96, FLOOR = 572;
+  const CELL = 16, COLS = 40, ROWS = 26;
+  const CX = (BX0 + BX1) / 2, CY = (WT + FLOOR) / 2;
+  const TX = 762; // thermometer
+
+  // ---------- substances (solubility in g per 100 mL water) ----------
+  const SUBS = {
+    sugar: { label: "Sugar", unitG: 2.5, scoopG: 50, cw: 5, ch: 4,
+      sol: [[0,179],[20,200],[40,238],[60,287],[80,362],[100,487]] },
+    salt: { label: "Salt", unitG: 10 / 24, scoopG: 10, cw: 6, ch: 4,
+      sol: [[0,35.7],[20,36.0],[40,36.6],[60,37.3],[80,38.4],[100,39.8]] },
+    sand: { label: "Sand", unitG: 1, scoopG: 20, cw: 5, ch: 4, sol: null }
+  };
+  const ORDER = ["sugar", "salt", "sand"];
+  function solAt(sub, T) {
+    const t = SUBS[sub].sol; if (!t) return 0;
+    for (let i = 1; i < t.length; i++) if (T <= t[i][0]) {
+      const [a, ya] = t[i-1], [b, yb] = t[i]; return ya + (yb - ya) * (T - a) / (b - a);
+    }
+    return t[t.length-1][1];
+  }
+  const capUnits = (sub, T) => solAt(sub, T) / SUBS[sub].unitG;
+  const subOf = k => (k === "na" || k === "cl") ? "salt" : k;
+  const rnd = Math.random;
+  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73;
+
+  // ---------- canvas + colours ----------
+  const cv = document.getElementById("sim");
+  const ctx = cv.getContext("2d");
+  let C = {};
+  const TOKENS = ["stage","water","surface","glass","o","h","hline","sugar","sugarline","na","cl","sand","sandline","bond","ink","muted","callout","calloutink","accent"];
+  function readColors() {
+    const s = getComputedStyle(document.documentElement);
+    for (const k of TOKENS) C[k] = s.getPropertyValue("--c-" + k).trim();
+  }
+  readColors();
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors); } catch (e) {}
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class", "style"] });
+  function resize() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth || W;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr * H / W);
+  }
+  new ResizeObserver(resize).observe(cv); resize();
+
+  // ---------- state ----------
+  let grid, waters, free, clumps, callout, lastCall, prevState;
+  let T = 25, Tset = 25, stirOn = false, labelsOn = true, paused = false;
+  let simT = 0, caTimer = 0, stirAngle = 0, msg = "", msgUntil = 0;
+  const tops = new Array(COLS).fill(0);
+
+  function reset() {
+    grid = Array.from({ length: COLS }, () => new Array(ROWS).fill(null));
+    free = []; clumps = []; waters = [];
+    for (let i = 0; i < 130; i++) waters.push({
+      x: BX0 + 12 + rnd() * (BX1 - BX0 - 24), y: WT + 12 + rnd() * (FLOOR - WT - 24),
+      vx: 0, vy: 0, a: rnd() * 6.283, va: 0
+    });
+    callout = null; lastCall = {}; prevState = {};
+  }
+
+  const cellX = c => BX0 + c * CELL + CELL / 2;
+  const cellY = r => FLOOR - r * CELL - CELL / 2;
+  function colTop(c) { for (let r = ROWS - 1; r >= 0; r--) if (grid[c][r]) return r + 1; return 0; }
+  function sandShape() { const s = []; for (let i = 0; i < 7; i++) s.push(5.4 + rnd() * 2.4); return s; }
+  function makeSolid(sub, i, j) {
+    if (sub === "salt") return { k: (i + j) % 2 ? "cl" : "na", st: "s" };
+    if (sub === "sand") return { k: "sand", st: "s", shape: sandShape(), rot: rnd() * 6.283 };
+    return { k: "sugar", st: "s" };
+  }
+
+  function addScoop(sub, seed) {
+    const S = SUBS[sub];
+    const cw = seed ? (sub === "salt" ? 2 : 1) : S.cw, ch = seed ? 1 : S.ch;
+    const c0 = Math.floor(2 + rnd() * (COLS - 4 - cw));
+    let land = 0; for (let i = 0; i < cw; i++) land = Math.max(land, colTop(c0 + i));
+    if (land + ch > ROWS - 2) { say("The beaker is full of undissolved solid. Press Empty beaker to start again."); return false; }
+    const cells = [];
+    for (let j = 0; j < ch; j++) { const row = []; for (let i = 0; i < cw; i++) row.push(makeSolid(sub, i + c0, j)); cells.push(row); }
+    clumps.push({ sub, c0, cw, ch, y: seed ? WT - 10 : RIM + ch * CELL - 4, vy: 0, cells });
+    return true;
+  }
+  function say(t) { msg = t; msgUntil = simT + 4; }
+
+  // ---------- callouts ----------
+  function tryCallout(kind, target, text, gap) {
+    if (!labelsOn) return;
+    if (callout && simT < callout.until) return;
+    if (simT - (lastCall[kind] ?? -999) < (gap ?? 16)) return;
+    lastCall[kind] = simT;
+    callout = { target, text, until: simT + 5.5, start: simT };
+  }
+
+  // ---------- census ----------
+  function census() {
+    const c = { sugar: 0, na: 0, cl: 0, solid: { sugar: 0, salt: 0, sand: 0 }, falling: { sugar: false, salt: false, sand: false } };
+    for (const p of free) {
+      if (p.k === "sand") { c.solid.sand++; continue; }
+      if (!p.tgt) c[p.k]++;
+    }
+    for (let x = 0; x < COLS; x++) for (let r = 0; r < ROWS; r++) {
+      const g = grid[x][r]; if (!g) continue;
+      if (g.st === "l") c[g.k]++; else c.solid[subOf(g.k)]++;
+    }
+    for (const cl of clumps) { c.solid[cl.sub] += cl.cw * cl.ch; c.falling[cl.sub] = true; }
+    c.d = { sugar: c.sugar, salt: c.na + c.cl, sand: 0 };
+    return c;
+  }
+  function stateOf(sub, cs, Tnow) {
+    if (sub === "sand") return cs.solid.sand > 0 ? "ins" : "none";
+    const d = cs.d[sub], s = cs.solid[sub], cap = capUnits(sub, Tnow);
+    if (d + s === 0) return "none";
+    if (s > 0) return d >= cap - 1 ? (d > cap + 1.5 ? "crys" : "sat") : "dis";
+    if (d > cap + 1.5) return "super";
+    if (d >= cap - 1) return "sat";
+    return "unsat";
+  }
+
+  // ---------- simulation step ----------
+  function isExposed(c, r) {
+    return (r === ROWS - 1 || !grid[c][r + 1]) || (c > 0 && !grid[c - 1][r]) || (c < COLS - 1 && !grid[c + 1][r]);
+  }
+  const baseRate = () => 0.07 * (1 + Math.pow(Math.max(T, 0) / 20, 1.7));
+
+  function step(dt) {
+    simT += dt;
+    // heater: water temperature eases toward the set point
+    const dT = Tset - T; T += Math.sign(dT) * Math.min(Math.abs(dT), 7 * dt);
+    if (stirOn) stirAngle += dt * 2.4;
+    for (let c = 0; c < COLS; c++) tops[c] = colTop(c);
+
+    // falling scoops
+    for (let i = clumps.length - 1; i >= 0; i--) {
+      const k = clumps[i];
+      k.vy += 520 * dt; if (k.y > WT + 10) k.vy = Math.min(k.vy, 170);
+      k.y += k.vy * dt;
+      let land = 0; for (let j = 0; j < k.cw; j++) land = Math.max(land, colTop(k.c0 + j));
+      const landY = FLOOR - land * CELL;
+      if (k.y >= landY) {
+        for (let j = 0; j < k.ch; j++) for (let q = 0; q < k.cw; q++) {
+          const r = land + j; if (r < ROWS) grid[k.c0 + q][r] = k.cells[j][q];
+        }
+        clumps.splice(i, 1);
+        if (k.sub === "sand") tryCallout("sand", { x: cellX(k.c0 + 2), y: cellY(land + k.ch - 1) }, "Sand is insoluble. Water can't pull its particles apart, so it stays on the bottom.", 30);
+      }
+    }
+
+    // gentle settling of loose solid (granular slump)
+    caTimer += dt;
+    if (caTimer > 0.08) {
+      caTimer = 0;
+      for (let r = 1; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        const p = grid[c][r]; if (!p || p.st !== "s") continue;
+        if (!grid[c][r - 1]) { grid[c][r - 1] = p; grid[c][r] = null; continue; }
+        if (rnd() < 0.06) {
+          const nc = c + (rnd() < 0.5 ? -1 : 1);
+          if (nc >= 0 && nc < COLS && !grid[nc][r] && !grid[nc][r - 1]) { grid[nc][r - 1] = p; grid[c][r] = null; }
+        }
+      }
+    }
+
+    // dissolving and crystallising
+    const cs = census();
+    for (const sub of ["sugar", "salt"]) {
+      const cap = capUnits(sub, T);
+      let d = cs.d[sub];
+      if (d < cap - 0.5) {
+        const p = baseRate() * (stirOn ? 2.5 : 1) * dt;
+        const off = Math.floor(rnd() * COLS);
+        outer: for (let ci = 0; ci < COLS; ci++) {
+          const c = (ci + off) % COLS;
+          for (let r = 0; r < ROWS; r++) {
+            const g = grid[c][r];
+            if (!g || g.st !== "s" || subOf(g.k) !== sub || !isExposed(c, r)) continue;
+            if (rnd() >= p) continue;
+            if (g.k === "na" && cs.na > cs.cl + 1) continue;
+            if (g.k === "cl" && cs.cl > cs.na + 1) continue;
+            g.st = "l"; g.t = 0; g.rot0 = rnd() * 6.283; cs[g.k]++; d++;
+            if (d >= cap - 0.5) break outer;
+          }
+        }
+      } else if (d > cap + 0.5 && cs.solid[sub] > 0) {
+        const rate = Math.min(9, 1.2 + (d - cap) * 0.3);
+        if (rnd() < rate * dt) crystallise(sub, cs);
+      }
+    }
+
+    // loosening particles: water molecules gather, then pull the particle away
+    const loosenSpeed = 0.55 + T / 70;
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+      const g = grid[c][r];
+      if (!g || g.st !== "l") continue;
+      g.t += dt * loosenSpeed;
+      if (g.t >= 1) {
+        grid[c][r] = null;
+        const p = { k: g.k, x: cellX(c), y: cellY(r), vx: gauss() * 25, vy: -45 - rnd() * 35, rot: g.rot0, vr: (rnd() - 0.5) * 1.2, sh: 1, age: 0 };
+        free.push(p);
+        if (g.k === "sugar") tryCallout("sugar", p, "A whole sugar molecule is pulled away. Water separates sugar molecules from each other but does not break them.");
+        else if (g.k === "na") tryCallout("na", p, "A sodium ion (Na⁺) is ripped out of the salt crystal. The δ− oxygen ends of water molecules surround it.");
+        else tryCallout("cl", p, "A chloride ion (Cl⁻) is ripped out of the salt crystal. The δ+ hydrogen ends of water molecules surround it.");
+      }
+    }
+
+    // sand gets lifted while stirring
+    if (stirOn) {
+      for (let c = 0; c < COLS; c++) {
+        const r = tops[c] - 1; if (r < 0) continue;
+        const g = grid[c][r];
+        if (g && g.k === "sand" && g.st === "s" && rnd() < 0.7 * dt) {
+          grid[c][r] = null;
+          free.push({ k: "sand", x: cellX(c), y: cellY(r), vx: gauss() * 30, vy: -90 - rnd() * 70, rot: g.rot, vr: (rnd() - 0.5) * 3, shape: g.shape, age: 0 });
+        }
+      }
+    }
+
+    // move everything
+    const sp = 0.35 + T / 55;
+    const sdt = Math.sqrt(dt);
+    for (let i = free.length - 1; i >= 0; i--) {
+      const p = free[i]; p.age += dt; p.rot += p.vr * dt;
+      if (p.tgt) {
+        const tx = cellX(p.tgt.c), ty = cellY(p.tgt.r);
+        const f = Math.min(1, 3.5 * dt);
+        p.x += (tx - p.x) * f; p.y += (ty - p.y) * f; p.sh = Math.max(0, p.sh - dt * 1.6);
+        if (Math.hypot(tx - p.x, ty - p.y) < 1.5) {
+          grid[p.tgt.c][p.tgt.r] = { k: p.k, st: "s", flash: 0.6 };
+          free.splice(i, 1);
+        }
+        continue;
+      }
+      if (p.k === "sand") {
+        p.vy += 70 * dt; p.vx -= 1.5 * p.vx * dt; p.vy -= 1.5 * p.vy * dt;
+        if (stirOn) swirl(p, dt, 1.4);
+        moveAndCollide(p, dt, 8);
+        const c = Math.max(0, Math.min(COLS - 1, Math.floor((p.x - BX0) / CELL) || 0));
+        const top = FLOOR - colTop(c) * CELL;
+        if (p.age > 0.6 && p.vy > 0 && p.y >= top - 9) {
+          const r = colTop(c);
+          if (r < ROWS) { grid[c][r] = { k: "sand", st: "s", shape: p.shape, rot: p.rot }; free.splice(i, 1); }
+        }
+        continue;
+      }
+      const V = 55 * sp;
+      p.vx += -3 * p.vx * dt + V * 2.45 * sdt * gauss();
+      p.vy += -3 * p.vy * dt + V * 2.45 * sdt * gauss();
+      if (stirOn) swirl(p, dt, 1);
+      moveAndCollide(p, dt, 9);
+    }
+    waters.forEach((w, idx) => {
+      const V = (idx === 0 ? 30 : 110) * sp;
+      w.vx += -3 * w.vx * dt + V * 2.45 * sdt * gauss();
+      w.vy += -3 * w.vy * dt + V * 2.45 * sdt * gauss();
+      w.va += -2 * w.va * dt + (idx === 0 ? 0.8 : 4) * sp * sdt * gauss();
+      w.a += w.va * dt;
+      if (stirOn) swirl(w, dt, 1);
+      moveAndCollide(w, dt, 7);
+    });
+
+    // flashes on newly formed crystal
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) { const g = grid[c][r]; if (g && g.flash) g.flash = Math.max(0, g.flash - dt); }
+
+    // state transitions -> callouts
+    const cs2 = census();
+    for (const sub of ["sugar", "salt"]) {
+      const st = stateOf(sub, cs2, T);
+      if (st !== prevState[sub]) {
+        const name = SUBS[sub].label.toLowerCase();
+        if (st === "sat" && cs2.solid[sub] > 0) {
+          const pos = findSolid(sub);
+          if (pos) tryCallout("sat-" + sub, pos, `Saturated: no more ${name} can dissolve at ${Math.round(T)} °C. The extra ${name} stays on the bottom.`, 20);
+        } else if (st === "super") {
+          tryCallout("super-" + sub, { x: CX, y: CY - 60 }, `Supersaturated: this water holds more ${name} than it normally could at ${Math.round(T)} °C.`, 20);
+        } else if (st === "crys") {
+          const pos = findSolid(sub);
+          if (pos) tryCallout("crys-" + sub, pos, `The water is too cool to hold all this ${name}. The extra comes back out as crystals.`, 20);
+        }
+        prevState[sub] = st;
+      }
+    }
+  }
+
+  function findSolid(sub) {
+    for (let r = ROWS - 1; r >= 0; r--) for (let c = 0; c < COLS; c++) {
+      const g = grid[c][r]; if (g && g.st === "s" && subOf(g.k) === sub) return { x: cellX(c), y: cellY(r) };
+    }
+    return null;
+  }
+
+  function crystallise(sub, cs) {
+    let kind = "sugar";
+    if (sub === "salt") kind = cs.na >= cs.cl ? "na" : "cl";
+    const pool = free.filter(p => p.k === kind && !p.tgt);
+    if (!pool.length) return;
+    const p = pool[Math.floor(rnd() * pool.length)];
+    let best = null, bd = Infinity;
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS - 2; r++) {
+      if (grid[c][r]) continue;
+      if (r > 0 && (!grid[c][r - 1] || grid[c][r - 1].st === "l")) continue;
+      const nb = [grid[c][r - 1], c > 0 ? grid[c - 1][r] : null, c < COLS - 1 ? grid[c + 1][r] : null];
+      if (!nb.some(g => g && g.st === "s" && subOf(g.k) === sub)) continue;
+      const d = Math.hypot(cellX(c) - p.x, cellY(r) - p.y);
+      if (d < bd) { bd = d; best = { c, r }; }
+    }
+    if (!best) return;
+    p.tgt = best; grid[best.c][best.r] = { k: kind, st: "r" };
+  }
+
+  function swirl(p, dt, k) {
+    const dx = p.x - CX, dy = p.y - CY, r = Math.hypot(dx, dy) || 1;
+    const s = 210 * k * Math.min(1, r / 180);
+    p.vx += (-dy / r) * s * dt; p.vy += (dx / r) * s * dt;
+    p.vy -= 25 * dt * k; // stirring keeps things off the floor a little
+  }
+
+  function blocked(x, y) {
+    const c = Math.floor((x - BX0) / CELL), r = Math.floor((FLOOR - y) / CELL);
+    if (!(c >= 0 && c < COLS && r >= 0 && r < ROWS)) return false;
+    const g = grid[c][r]; return !!(g && g.st === "s");
+  }
+  function moveAndCollide(p, dt, rad) {
+    const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
+    if (blocked(nx, ny)) {
+      if (!blocked(nx, p.y)) { p.x = nx; p.vy = -Math.abs(p.vy) * 0.5; }
+      else if (!blocked(p.x, ny)) { p.y = ny; p.vx = -p.vx * 0.5; }
+      else { p.vx = -p.vx * 0.5; p.vy = -Math.abs(p.vy) * 0.5 - 5; if (blocked(p.x, p.y)) p.y -= 2; }
+    } else { p.x = nx; p.y = ny; }
+    if (p.x < BX0 + rad) { p.x = BX0 + rad; p.vx = Math.abs(p.vx); }
+    if (p.x > BX1 - rad) { p.x = BX1 - rad; p.vx = -Math.abs(p.vx); }
+    if (p.y < WT + rad) { p.y = WT + rad; p.vy = Math.abs(p.vy); }
+    if (p.y > FLOOR - rad) { p.y = FLOOR - rad; p.vy = -Math.abs(p.vy); }
+  }
+
+  // ---------- drawing ----------
+  function circle(x, y, r, fill, stroke, lw) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fillStyle = fill; ctx.fill();
+    if (stroke) { ctx.lineWidth = lw || 1; ctx.strokeStyle = stroke; ctx.stroke(); }
+  }
+  function drawWater(x, y, a, alpha) {
+    // a = direction from the oxygen toward the hydrogens
+    const d = 6.2, sp = 0.92;
+    ctx.globalAlpha = alpha ?? 1;
+    circle(x, y, 5.2, C.o);
+    circle(x + Math.cos(a - sp) * d, y + Math.sin(a - sp) * d, 3.1, C.h, C.hline, 0.8);
+    circle(x + Math.cos(a + sp) * d, y + Math.sin(a + sp) * d, 3.1, C.h, C.hline, 0.8);
+    ctx.globalAlpha = 1;
+  }
+  const SHELL = {
+    na: { n: 5, d: 12.6, inward: false },
+    cl: { n: 5, d: 16.5, inward: true, skew: 0 },
+    sugar: { n: 3, d: 15.5, inward: true, skew: 0.55 }
+  };
+  function drawShell(k, x, y, rot, alpha, dist) {
+    const s = SHELL[k]; if (!s || alpha <= 0) return;
+    for (let i = 0; i < s.n; i++) {
+      const ang = rot + i * 6.2832 / s.n;
+      const d = dist ?? s.d;
+      const a = s.inward ? ang + Math.PI + s.skew : ang;
+      drawWater(x + Math.cos(ang) * d, y + Math.sin(ang) * d, a, alpha);
+    }
+  }
+  function drawSugar(x, y, rot) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) { const a = rot + i * 1.0472; const px = x + Math.cos(a) * 7.5, py = y + Math.sin(a) * 7.5; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.fillStyle = C.sugar; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = C.sugarline; ctx.stroke();
+    circle(x, y, 2, C.sugarline);
+  }
+  function drawIon(k, x, y) {
+    const big = k === "cl";
+    circle(x, y, big ? 7.8 : 5.4, big ? C.cl : C.na);
+    ctx.fillStyle = "#ffffff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = `700 ${big ? 12 : 9}px "Atkinson Hyperlegible", system-ui, sans-serif`;
+    ctx.fillText(big ? "−" : "+", x, y + (big ? 0 : 0.5));
+  }
+  function drawSand(x, y, shape, rot) {
+    ctx.beginPath();
+    for (let i = 0; i < shape.length; i++) { const a = rot + i * 6.2832 / shape.length; const px = x + Math.cos(a) * shape[i], py = y + Math.sin(a) * shape[i]; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+    ctx.closePath(); ctx.fillStyle = C.sand; ctx.fill(); ctx.lineWidth = 1.2; ctx.strokeStyle = C.sandline; ctx.stroke();
+  }
+  function drawParticle(k, x, y, rot, extra) {
+    if (k === "sugar") drawSugar(x, y, rot);
+    else if (k === "sand") drawSand(x, y, extra.shape, extra.rot ?? rot);
+    else drawIon(k, x, y);
+  }
+
+  function drawBeaker() {
+    ctx.fillStyle = C.stage; ctx.fillRect(0, 0, W, H);
+    // water
+    ctx.fillStyle = C.water; ctx.fillRect(BX0, WT, BX1 - BX0, FLOOR - WT);
+    ctx.strokeStyle = C.surface; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(BX0, WT); ctx.lineTo(BX1, WT); ctx.stroke();
+    // graduations
+    ctx.fillStyle = C.muted; ctx.strokeStyle = C.glass; ctx.lineWidth = 1.5;
+    ctx.font = '600 12px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    for (let mL = 25; mL <= 100; mL += 25) {
+      const y = FLOOR - (FLOOR - WT) * mL / 100;
+      ctx.beginPath(); ctx.moveTo(BX0 - 6, y); ctx.lineTo(BX0 + 8, y); ctx.stroke();
+      ctx.fillText(mL + " mL", BX0 - 10, y);
+    }
+  }
+  function drawGlass() {
+    ctx.strokeStyle = C.glass; ctx.lineWidth = 4; ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(BX0 - 14, RIM - 6); ctx.lineTo(BX0 - 6, RIM);
+    ctx.lineTo(BX0 - 6, FLOOR - 6); ctx.quadraticCurveTo(BX0 - 6, FLOOR + 6, BX0 + 6, FLOOR + 6);
+    ctx.lineTo(BX1 - 6, FLOOR + 6); ctx.quadraticCurveTo(BX1 + 6, FLOOR + 6, BX1 + 6, FLOOR - 6);
+    ctx.lineTo(BX1 + 6, RIM);
+    ctx.stroke();
+  }
+  function drawThermometer() {
+    const top = 120, bot = 520;
+    ctx.fillStyle = C.stage; ctx.strokeStyle = C.glass; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(TX - 8, top - 8, 16, bot - top + 16, 8) : ctx.rect(TX - 8, top - 8, 16, bot - top + 16); ctx.fill(); ctx.stroke();
+    circle(TX, bot + 22, 15, C.o, C.glass, 2.5);
+    const yT = bot - (bot - top) * Math.max(0, Math.min(100, T)) / 100;
+    ctx.fillStyle = C.o; ctx.fillRect(TX - 4, yT, 8, bot + 12 - yT);
+    if (Tset !== Math.round(T)) {
+      const ys = bot - (bot - top) * Tset / 100;
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(TX + 10, ys); ctx.lineTo(TX + 20, ys - 5); ctx.lineTo(TX + 20, ys + 5); ctx.closePath(); ctx.stroke();
+    }
+    ctx.fillStyle = C.muted; ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.strokeStyle = C.glass; ctx.lineWidth = 1;
+    for (let t = 0; t <= 100; t += 20) {
+      const y = bot - (bot - top) * t / 100;
+      ctx.beginPath(); ctx.moveTo(TX - 8, y); ctx.lineTo(TX - 3, y); ctx.stroke();
+      ctx.fillText(String(t), TX - 12, y);
+    }
+    ctx.fillStyle = C.ink; ctx.textAlign = "center"; ctx.font = '700 16px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillText(Math.round(T) + " °C", TX + 2, top - 30);
+  }
+
+  function drawSolids() {
+    // bonds behind particles
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+      const g = grid[c][r]; if (!g || g.st === "r" || g.k === "sand") continue;
+      const sub = subOf(g.k);
+      const loosen = g.st === "l" ? g.t : 0;
+      for (const [nc, nr] of [[c + 1, r], [c, r + 1]]) {
+        if (nc >= COLS || nr >= ROWS) continue;
+        const n = grid[nc][nr]; if (!n || n.st === "r" || subOf(n.k) !== sub) continue;
+        const fade = 1 - Math.max(loosen, n.st === "l" ? n.t : 0);
+        if (fade <= 0.05) continue;
+        ctx.globalAlpha = fade;
+        if (sub === "salt") { ctx.setLineDash([]); ctx.lineWidth = 2.5; ctx.strokeStyle = C.bond; }
+        else { ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5; ctx.strokeStyle = C.sugarline; }
+        ctx.beginPath(); ctx.moveTo(cellX(c), cellY(r)); ctx.lineTo(cellX(nc), cellY(nr)); ctx.stroke();
+      }
+    }
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+    for (let c = 0; c < COLS; c++) for (let r = 0; r < ROWS; r++) {
+      const g = grid[c][r]; if (!g || g.st === "r") continue;
+      let x = cellX(c), y = cellY(r), rot = 0;
+      if (g.st === "l") {
+        const e = Math.min(1, g.t);
+        x += Math.sin(simT * 38 + c) * 1.8 * e; y += Math.cos(simT * 31 + r) * 1.2 * e - e * 3;
+        const s = SHELL[g.k];
+        if (s) drawShell(g.k, x, y, g.rot0, Math.min(1, e * 1.6), s.d + (1 - e) * 26);
+      }
+      drawParticle(g.k, x, y, rot, g);
+      if (g.flash) { ctx.globalAlpha = g.flash / 0.6; circle(x, y, 11, "rgba(0,0,0,0)", C.accent, 2); ctx.globalAlpha = 1; }
+    }
+  }
+  function drawClumps() {
+    for (const k of clumps) for (let j = 0; j < k.ch; j++) for (let i = 0; i < k.cw; i++) {
+      const g = k.cells[j][i];
+      const x = cellX(k.c0 + i), y = k.y - j * CELL - CELL / 2;
+      if (j + 1 < k.ch && g.k !== "sand") { ctx.strokeStyle = g.k === "sugar" ? C.sugarline : C.bond; ctx.lineWidth = g.k === "sugar" ? 1.5 : 2.5; ctx.setLineDash(g.k === "sugar" ? [3, 3] : []); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - CELL); ctx.stroke(); }
+      if (i + 1 < k.cw && g.k !== "sand") { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + CELL, y); ctx.stroke(); }
+      ctx.setLineDash([]);
+      drawParticle(g.k, x, y, 0, g);
+    }
+  }
+  function drawFree() {
+    for (const p of free) {
+      if (p.k !== "sand") drawShell(p.k, p.x, p.y, p.rot, p.sh);
+      drawParticle(p.k, p.x, p.y, p.rot, p);
+    }
+  }
+  function drawWaters() {
+    for (let i = 1; i < waters.length; i++) { const w = waters[i]; drawWater(w.x, w.y, w.a, 0.9); }
+    const w = waters[0];
+    drawWater(w.x, w.y, w.a, 1);
+    if (labelsOn) {
+      ctx.strokeStyle = C.accent; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+      ctx.beginPath(); ctx.arc(w.x + Math.cos(w.a) * 2, w.y + Math.sin(w.a) * 2, 15, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = C.ink; ctx.font = '700 13px "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("δ−", w.x - Math.cos(w.a) * 24, w.y - Math.sin(w.a) * 24);
+      ctx.fillText("δ+", w.x + Math.cos(w.a) * 26, w.y + Math.sin(w.a) * 26);
+    }
+  }
+  function drawRod() {
+    if (!stirOn) return;
+    const x = CX + Math.sin(stirAngle) * 200;
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = C.glass; ctx.lineWidth = 9; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x + Math.sin(stirAngle) * 10, 14); ctx.lineTo(x - Math.sin(stirAngle) * 10, FLOOR - 70); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.lineCap = "butt";
+  }
+  function wrap(text, maxW) {
+    const words = text.split(" "), lines = []; let line = "";
+    for (const w of words) { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+    if (line) lines.push(line); return lines;
+  }
+  function drawCallout() {
+    if (!labelsOn || !callout || simT > callout.until) return;
+    const age = simT - callout.start, left = callout.until - simT;
+    const a = Math.min(1, age * 4, left * 2);
+    const tx = callout.target.x, ty = callout.target.y;
+    ctx.font = '700 15px "Atkinson Hyperlegible", system-ui, sans-serif';
+    const lines = wrap(callout.text, 250);
+    const bw = 274, bh = lines.length * 20 + 20;
+    let bx = tx + 30, by = ty - 40 - bh;
+    if (bx + bw > BX1 - 4) bx = tx - 30 - bw;
+    if (by < 8) by = ty + 40;
+    bx = Math.max(BX0 + 4, Math.min(BX1 - 4 - bw, bx)); by = Math.max(8, Math.min(H - bh - 8, by));
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = C.callout; ctx.lineWidth = 2;
+    const ax = Math.max(bx, Math.min(bx + bw, tx)), ay = ty < by ? by : by + bh;
+    ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.beginPath(); ctx.arc(tx, ty, 14, 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = C.callout; ctx.beginPath();
+    ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 8) : ctx.rect(bx, by, bw, bh); ctx.fill();
+    ctx.fillStyle = C.calloutink; ctx.textAlign = "left"; ctx.textBaseline = "top";
+    lines.forEach((l, i) => ctx.fillText(l, bx + 12, by + 11 + i * 20));
+    ctx.globalAlpha = 1;
+  }
+  function draw() {
+    const s = cv.width / W;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    drawBeaker();
+    drawSolids();
+    drawWaters();
+    drawFree();
+    drawClumps();
+    drawGlass();
+    drawRod();
+    drawThermometer();
+    ctx.fillStyle = C.muted; ctx.font = '400 12px "Atkinson Hyperlegible", system-ui, sans-serif'; ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
+    ctx.fillText("Particle model. Not to scale: real particles are far too small to see.", BX0, H - 6);
+    if (paused) {
+      ctx.fillStyle = C.ink; ctx.font = '700 16px "Sora", system-ui, sans-serif'; ctx.textAlign = "right";
+      ctx.fillText("Paused", BX1 - 8, WT - 12);
+    }
+    drawCallout();
+  }
+
+  // ---------- panel ----------
+  const reads = document.getElementById("reads");
+  const rowEls = {};
+  for (const sub of ORDER) {
+    const d = document.createElement("div"); d.className = "read";
+    d.innerHTML = `<div class="row1"><span class="name">${SUBS[sub].label}</span><span class="chip"></span></div>` +
+      (sub === "sand" ? "" : `<div class="bar" aria-hidden="true"><i></i><b title="Saturation point"></b></div>`) +
+      `<div class="nums"></div>`;
+    reads.appendChild(d);
+    rowEls[sub] = { chip: d.querySelector(".chip"), bar: d.querySelector(".bar i"), nums: d.querySelector(".nums") };
+  }
+  const CHIP = { none: ["", "None added"], unsat: ["unsat", "Unsaturated"], dis: ["unsat", "Dissolving"], sat: ["sat", "Saturated"], crys: ["sat", "Saturated · crystals forming"], super: ["super", "Supersaturated"], ins: ["ins", "Insoluble"] };
+  const nowEl = document.getElementById("now"), seedBox = document.getElementById("seedBox"), seedText = document.getElementById("seedText");
+  const tempHint = document.getElementById("tempHint");
+  let seedSub = null;
+  function g(n) { return Math.round(n) + " g"; }
+  function updatePanel() {
+    const cs = census();
+    const states = {};
+    for (const sub of ORDER) {
+      const st = stateOf(sub, cs, T); states[sub] = st;
+      const el = rowEls[sub];
+      el.chip.className = "chip " + CHIP[st][0]; el.chip.textContent = CHIP[st][1];
+      const U = SUBS[sub].unitG;
+      if (sub === "sand") {
+        el.nums.textContent = `Dissolved 0 g · on the bottom ${g(cs.solid.sand * U)}`;
+      } else {
+        const cap = solAt(sub, T), dg = cs.d[sub] * U;
+        el.bar.style.width = Math.min(100, dg / cap * 75) + "%";
+        el.nums.textContent = `Dissolved ${g(dg)} of max ${g(cap)} at ${Math.round(T)} °C · on the bottom ${g(cs.solid[sub] * U)}`;
+      }
+    }
+    seedSub = states.sugar === "super" ? "sugar" : states.salt === "super" ? "salt" : null;
+    seedBox.hidden = !seedSub;
+    if (seedSub) {
+      const n = SUBS[seedSub].label.toLowerCase();
+      seedText.textContent = `The ${n} solution is supersaturated. It holds ${g(cs.d[seedSub] * SUBS[seedSub].unitG)}, but 100 mL of water at ${Math.round(T)} °C normally holds only ${g(solAt(seedSub, T))}. A tiny crystal gives the extra ${n} something to build on.`;
+    }
+    // what's happening now
+    let t;
+    const dissolving = ["sugar", "salt"].filter(s => states[s] === "dis");
+    const sat = ["sugar", "salt"].filter(s => states[s] === "sat" && cs.solid[s] > 0);
+    const crys = ["sugar", "salt"].filter(s => states[s] === "crys");
+    if (simT < msgUntil) t = msg;
+    else if (seedSub) t = `Supersaturated: the ${SUBS[seedSub].label.toLowerCase()} stays dissolved for now because there is no solid for crystals to grow on.`;
+    else if (crys.length) t = `The water has cooled, so it can hold less ${SUBS[crys[0]].label.toLowerCase()}. The extra comes out of solution and forms crystals on the solid.`;
+    else if (dissolving.length) {
+      const what = dissolving.map(s => s === "sugar" ? "whole sugar molecules" : "sodium and chloride ions").join(" and ");
+      t = `Water molecules are pulling ${what} off the solid. ${T >= 50 ? "The hot water makes this fast." : "Heat or stir to make it faster."}`;
+    } else if (sat.length) {
+      const n = SUBS[sat[0]].label.toLowerCase();
+      t = `Saturated: no more ${n} can dissolve at ${Math.round(T)} °C, so the extra ${n} stays on the bottom. ${sat[0] === "sugar" ? "Heat the water to dissolve more." : "Heating only lets a little more salt dissolve."}`;
+    } else if (states.sand === "ins" && states.sugar === "none" && states.salt === "none") t = "Sand doesn't dissolve. The grains stay whole and settle on the bottom.";
+    else if (states.sugar === "none" && states.salt === "none" && states.sand === "none") t = "Add a scoop of sugar, salt or sand to start.";
+    else t = "Everything that was added has dissolved. The solution is unsaturated, so more solute could still dissolve.";
+    nowEl.textContent = t;
+    tempHint.textContent = Math.round(T) !== Tset ? `Heater set to ${Tset} °C. The water is now ${Math.round(T)} °C.` : "";
+  }
+
+  // ---------- controls ----------
+  const $ = id => document.getElementById(id);
+  document.querySelectorAll(".add").forEach(b => b.addEventListener("click", () => addScoop(b.dataset.sub)));
+  const temp = $("temp"), tempOut = $("tempOut");
+  function setTemp() { Tset = +temp.value; tempOut.textContent = Tset + " °C"; }
+  temp.addEventListener("input", setTemp);
+  function toggle(btn, v) { btn.setAttribute("aria-pressed", String(v)); return v; }
+  $("stir").addEventListener("click", e => { stirOn = toggle(e.currentTarget, !stirOn); });
+  $("labels").addEventListener("click", e => { labelsOn = toggle(e.currentTarget, !labelsOn); if (!labelsOn) callout = null; });
+  $("pause").addEventListener("click", e => { paused = toggle(e.currentTarget, !paused); e.currentTarget.textContent = paused ? "Play" : "Pause"; });
+  $("empty").addEventListener("click", () => { reset(); say("The beaker has been emptied and refilled with 100 mL of fresh water."); });
+  $("seed").addEventListener("click", () => { if (seedSub) { addScoop(seedSub, true); lastCall["crys-" + seedSub] = -999; } });
+  $("fs").addEventListener("click", () => {
+    const lab = $("lab");
+    try {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else if (lab.requestFullscreen) lab.requestFullscreen().catch(() => say("Full screen isn't available here. Try your browser's own full screen (F11)."));
+    } catch (e) {}
+  });
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT" || e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === "1") addScoop("sugar"); else if (k === "2") addScoop("salt"); else if (k === "3") addScoop("sand");
+    else if (k === "s") $("stir").click(); else if (k === "l") $("labels").click(); else if (k === "p") $("pause").click();
+  });
+
+  // ---------- start in a working state: one scoop of salt already dissolving ----------
+  reset();
+  addScoop("salt");
+  for (let i = 0; i < 170; i++) step(0.02);
+  updatePanel();
+
+  let last = performance.now(), panelT = 0;
+  function frame(now) {
+    const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+    if (!paused) step(dt);
+    draw();
+    panelT += dt; if (panelT > 0.2) { panelT = 0; updatePanel(); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
